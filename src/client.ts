@@ -23,7 +23,7 @@ export interface ArquivixOptions {
 	allowInsecureHttp?: boolean;
 }
 
-const DEFAULT_BASE_URL = "https://api.notas.arquivix.com";
+const DEFAULT_BASE_URL = "https://api-notas.arquivix.com";
 
 export class Arquivix {
 	readonly billing: BillingResource;

@@ -30,7 +30,7 @@ import { Arquivix } from "arquivix-notas-node";
 
 const arquivix = new Arquivix({
   apiKey: process.env.ARQUIVIX_API_KEY, // or just set ARQUIVIX_API_KEY
-  // baseUrl: "https://api.notas.arquivix.com", // default; also read from ARQUIVIX_BASE_URL
+  // baseUrl: "https://api-notas.arquivix.com", // default; also read from ARQUIVIX_BASE_URL
 });
 
 const { data, error } = await arquivix.companies.list({ limit: 10 });
@@ -275,7 +275,7 @@ A key only reaches the webhooks of its own environment: manage live webhooks wit
 
 ```bash
 arquivix config set apiKey arquivix_test_xxx
-arquivix config set baseUrl https://api.notas.arquivix.com      # optional
+arquivix config set baseUrl https://api-notas.arquivix.com      # optional
 arquivix companies list --json
 arquivix invoices calculate --file nota.json
 arquivix invoices create --file nota.json --idempotency-key order-1 --email
@@ -299,7 +299,7 @@ Config precedence: flags (`--api-key`, `--base-url`) > env (`ARQUIVIX_API_KEY`, 
 ## Behavior
 
 - **Auth.** Every request sends `X-API-Key`. Keys are `arquivix_test_...` or `arquivix_live_...` and belong to one account and environment. All routes live under `/v1`.
-- **Base URL.** Defaults to `https://api.notas.arquivix.com`. Plain `http://` is only accepted for loopback and private hosts unless you pass `allowInsecureHttp: true`.
+- **Base URL.** Defaults to `https://api-notas.arquivix.com`. Plain `http://` is only accepted for loopback and private hosts unless you pass `allowInsecureHttp: true`.
 - **Responses.** Single resources and lists come back as the API's `data`; lists add `pagination`. `204 No Content` resolves to `{ data: null }`, and PDF/XML downloads resolve to `{ buffer, mimeType, fileName }`.
 - **Errors.** Network failures, timeouts, non-2xx responses and malformed JSON all resolve to `{ error }`. `code` is the API's `ERROR_*` code, falling back to `http_<status>`; transport failures use `network_error`, `timeout` and `invalid_json`. On `429`, `retryAfter` holds the seconds to wait.
 - **Timeout.** 30 seconds by default (`timeoutMs`).

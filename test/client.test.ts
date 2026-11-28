@@ -27,7 +27,7 @@ describe("Arquivix", () => {
 		expect(seen[0]).toBe("https://instalacao.exemplo.com/v1/health/live");
 	});
 
-	it("uses https://api.notas.arquivix.com as default baseUrl", async () => {
+	it("uses https://api-notas.arquivix.com as default baseUrl", async () => {
 		vi.stubEnv("ARQUIVIX_BASE_URL", "");
 		vi.stubEnv("ARQUIVIX_API_KEY", "");
 		const seen: string[] = [];
@@ -39,7 +39,7 @@ describe("Arquivix", () => {
 			},
 		});
 		await arquivix.health.ready();
-		expect(seen[0]).toBe("https://api.notas.arquivix.com/v1/health/ready");
+		expect(seen[0]).toBe("https://api-notas.arquivix.com/v1/health/ready");
 	});
 
 	it("health.live returns the raw object (no data envelope)", async () => {
