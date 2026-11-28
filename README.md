@@ -1,0 +1,324 @@
+# arquivix-notas-node
+
+**The Node.js SDK and CLI for the [Arquivix](https://notas.arquivix.com) NFS-e API.** Register companies, calculate taxes, issue Brazilian service invoices (NFS-e), follow them by webhook and download the PDF and XML, from Node 18+, with typed results and no `try/catch` around every call.
+
+- **Typed and promise-based.** Every method returns `{ data }` or `{ error }`. API, network and timeout failures never throw; the error carries the server's stable `code`, the HTTP `status`, the `requestId` and the field-level `details`.
+- **Pagination built in.** Every list returns `{ data, pagination: { limit, hasMore, nextCursor } }`, and `iterate()` walks all pages for you.
+- **Safe retries.** Issuing an invoice and sending an email accept an idempotency key.
+- **Webhook signature check** with a timing-safe HMAC comparison.
+- **A CLI** (`arquivix`) for the same operations.
+- **Small footprint.** The SDK uses the built-in `fetch`, `FormData`, `Blob` and `node:crypto`. The only dependency is `commander`, used by the CLI.
+
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.3.0, 94 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
+
+## Install
+
+```bash
+npm install arquivix-notas-node
+# or
+yarn add arquivix-notas-node
+```
+
+For the CLI on your `PATH`: `npm install -g arquivix-notas-node`.
+
+## Quickstart
+
+Start with a `arquivix_test_...` key: invoices issued with it have no fiscal value.
+
+```ts
+import { Arquivix } from "arquivix-notas-node";
+
+const arquivix = new Arquivix({
+  apiKey: process.env.ARQUIVIX_API_KEY, // or just set ARQUIVIX_API_KEY
+  // baseUrl: "https://api.notas.arquivix.com", // default; also read from ARQUIVIX_BASE_URL
+});
+
+const { data, error } = await arquivix.companies.list({ limit: 10 });
+if (error) {
+  // ArquivixApiError: code, status, requestId, details, retryAfter
+  console.error(error.code, error.status, error.requestId, error.details);
+} else {
+  console.log(data.data, data.pagination);
+}
+```
+
+`new Arquivix()` is the only call that throws: it fails fast when no API key is configured.
+
+### Register a company
+
+```ts
+const { data: company, error } = await arquivix.companies.create({
+  legalName: "Empresa Exemplo Ltda",
+  taxId: "11222333000181",
+  taxRegime: "Simples Nacional", // "MEI" | "Simples Nacional" | "Lucro Presumido" | "Lucro Real"
+  simplesRate: "6.54", // required for Simples Nacional: effective DAS rate (%), ignored for MEI
+  municipalityCode: "3550308", // IBGE code, 7 digits
+  defaultServiceCode: "010101", // optional: used when an invoice omits service.code
+});
+```
+
+In `live`, also upload the A1 certificate. The company is ready when `company.status` is `"ready"` and `company.setupGaps` is empty.
+
+```ts
+import { readFileSync } from "node:fs";
+
+await arquivix.certificates.upload(company.id, {
+  file: readFileSync("certificado.pfx"),
+  fileName: "certificado.pfx",
+  password: process.env.CERT_PASSWORD!,
+});
+```
+
+### Estimate the taxes before issuing
+
+Nothing is issued, stored or charged.
+
+```ts
+const { data: estimate } = await arquivix.invoices.calculate({
+  companyTaxId: "11222333000181",
+  service: { description: "Consultoria" },
+  amount: 1500,
+  competenceDate: "2026-10-16",
+});
+// estimate.status is "ready" or "blocked" (a fiscal gap is data, not an error)
+console.log(estimate?.taxes, estimate?.netReceivableAmount);
+```
+
+### Issue an invoice
+
+Issuing is asynchronous: a successful call means the request was accepted, not that the invoice is authorized. Follow the status with `invoices.get()` or webhooks.
+
+```ts
+const { data: invoice, error } = await arquivix.invoices.create(
+  {
+    companyTaxId: "11222333000181", // or companyId
+    customer: { taxId: "52998224725", name: "Cliente", email: "cliente@example.com" }, // optional
+    service: { description: "Consultoria" }, // code and city default to the company's
+    amount: 150.5,
+    competenceDate: "2026-10-16",
+    options: { email: { send: true } },
+  },
+  { idempotencyKey: "order-42" }, // retry-safe: the same key never issues twice
+);
+```
+
+### Schedule or repeat an invoice
+
+With `options.type` `SCHEDULE` (once) or `RECURRING` (every week, two weeks or month) the API does **not** create a note now: it answers `202` with a *schedule* (snake_case fields). The note is issued when the schedule runs (09:00 America/Sao_Paulo, Monday to Friday). `competenceDate` is the date of the first run and must be from tomorrow on.
+
+```ts
+const { data: schedule } = await arquivix.invoices.create({
+  companyTaxId: "11222333000181",
+  service: { description: "Mensalidade" },
+  amount: 300,
+  competenceDate: "2026-12-01",
+  options: { type: "RECURRING", recurrence: { frequency: "MONTHLY", endsOn: "2027-12-01" } },
+}); // typed as Schedule: schedule.next_run_on, schedule.status ...
+
+await arquivix.schedules.pause(schedule.id);
+const runs = await arquivix.schedules.listRuns(schedule.id); // every attempt, newest first
+```
+
+When the type is not known at compile time, `data` is `Invoice | Schedule`: use `isSchedule(data)`.
+
+### Look up a CNPJ, save customers and favorite services
+
+```ts
+const { data: cnpj } = await arquivix.cnpj.lookup("11222333000181"); // legalName, simples, mei, address ...
+const { data: customers } = await arquivix.customers.search({ search: "ana" });
+await arquivix.customers.update("52998224725", { email: "novo@example.com" });
+await arquivix.companies.serviceFavorites.create(company.id, {
+  label: "Consultoria", serviceCode: "010101", description: "Consultoria", amountCents: 150000,
+});
+```
+
+### Substitute an invoice and send the monthly package to the accountant
+
+```ts
+await arquivix.invoices.substitute(invoiceId, { description: "Descrição do serviço corrigida" }, { idempotencyKey: "sub-1" });
+await arquivix.invoices.sendEmail(invoiceId, { email: "outro@example.com" }); // another address than the customer's
+
+await arquivix.companies.accountantPackage.update(company.id, { accountantEmail: "contador@example.com" });
+await arquivix.companies.accountantPackage.send(company.id, { month: "2026-10" });
+const { data: zip } = await arquivix.companies.invoicePackage.download(company.id, { month: "2026-10" });
+```
+
+### Import a spreadsheet
+
+```ts
+const { data: job } = await arquivix.imports.start({ file: readFileSync("notas.xlsx"), fileName: "notas.xlsx", companyId: company.id });
+// follow it with arquivix.imports.get(job.id) until status is "ready", then:
+await arquivix.imports.emit(job.id, { sendEmail: true });
+const errors = await arquivix.imports.downloadErrors(job.id); // CSV bytes
+```
+
+To declare a deduction from the ISS base, send `deduction` (greater than 0 and less than `amount` minus `discount`). The invoice is still issued for the full `amount`, and you are responsible for the declared value.
+
+### Issue up to 50 invoices at once
+
+`createBatch` takes 1 to 50 items (they can belong to different companies). Items are checked one by one: valid ones are saved together, invalid ones come back `rejected` and are not saved. Send an `idempotencyKey` per item, so repeating the batch after a timeout returns the saved ones with `replayed: true`.
+
+```ts
+const { data: batch, error } = await arquivix.invoices.createBatch([
+  { companyTaxId: "11222333000181", idempotencyKey: "sheet-row-2", service: { description: "Consultoria" }, amount: 150.5, competenceDate: "2026-10-16" },
+  { companyTaxId: "11222333000181", idempotencyKey: "sheet-row-3", service: { description: "Manutenção" }, amount: 300, competenceDate: "2026-10-16" },
+]);
+for (const item of batch?.results ?? []) {
+  if (item.status === "rejected") console.log(item.index, item.error?.code, item.error?.message);
+}
+```
+
+The route allows 10 batches per minute per tenant (`429` with `Retry-After`).
+
+### Walk every page
+
+```ts
+for await (const invoice of arquivix.invoices.iterate({ companyId, status: "authorized" })) {
+  console.log(invoice.nfseNumber);
+}
+```
+
+`iterate()` is the one helper that throws: it raises the `ArquivixApiError` if a page fails.
+
+### Download the PDF or XML
+
+The invoice must be `authorized` and have its documents ready.
+
+```ts
+import { writeFileSync } from "node:fs";
+
+const { data: pdf, error } = await arquivix.invoices.pdf(invoice.id);
+if (!error) writeFileSync("nfse.pdf", pdf.buffer); // also pdf.mimeType and pdf.fileName
+```
+
+### Cancel an invoice
+
+```ts
+const { data: invoice, error } = await arquivix.invoices.cancel(invoiceId, {
+  reason: "issue_error", // "issue_error" | "service_not_provided" | "other"
+  description: "Wrong amount on the invoice", // 15-255 chars; optional only for a queued invoice
+});
+if (error) throw error; // e.g. 409 ERROR_INVOICE_NOT_CANCELLABLE, 422 invalid description
+```
+
+The reasons are also exported as `INVOICE_CANCELLATION_REASONS`. What comes back depends on the invoice:
+
+- `queued`: cancelled at once, `status: "cancelled"` with `cancelledAt` set (HTTP 200).
+- `authorized`: `status: "cancelling"` while the cancellation is processed at the Sefin (HTTP 202). Issuance credit is not refunded.
+- `processing`: stays `processing` with `cancellationRequestedAt` set and is cancelled once authorized (HTTP 202).
+- `retry_pending`, `reconciliation_required`, `manual_review`: `{ error }` with code `ERROR_INVOICE_NOT_CANCELLABLE` (409).
+
+Repeating the call returns the current state. To learn the outcome, read the invoice again (or listen to the `nfse.invoice.cancelled` and `nfse.invoice.cancellation_rejected` webhooks):
+
+```ts
+const { data: current } = await arquivix.invoices.get(invoiceId);
+if (current?.status === "cancelled") {
+  console.log("cancelled at", current.cancelledAt);
+} else if (current?.status === "cancelling") {
+  // still being processed, check again later
+} else if (current?.status === "authorized" && current.lastErrorCode) {
+  console.log("cancellation rejected:", current.lastErrorMessage);
+}
+```
+
+The invoice also carries `cancellationReason`, `cancellationDescription`, `cancelledAt` and `cancellationRequestedAt` (all `null` until a cancellation is requested).
+
+### Verify webhook signatures
+
+```ts
+import { ArquivixWebhooks } from "arquivix-notas-node";
+
+app.post("/webhooks", express.raw({ type: "application/json" }), (req, res) => {
+  // Use the raw bytes: if the body is parsed and re-serialized first, the HMAC will not match.
+  const signature = req.header("X-Arquivix-Signature");
+  if (!ArquivixWebhooks.verifySignature(req.body, signature, process.env.WEBHOOK_SECRET!)) {
+    return res.status(400).send("bad signature");
+  }
+  const event = JSON.parse(req.body.toString());
+  // Deduplicate by event.id: the same event can be delivered more than once.
+  res.sendStatus(204);
+});
+```
+
+## Resources
+
+Every one of the 94 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
+
+| Resource | Methods |
+| --- | --- |
+| `arquivix.companies` | `create`, `list`, `iterate`, `get`, `update`, `remove` |
+| `arquivix.companies.accountantPackage` | `get`, `update`, `send`, `listSends` |
+| `arquivix.companies.invoicePackage` | `summary`, `download` (ZIP) |
+| `arquivix.companies.dpsSequence` | `get`, `set` |
+| `arquivix.companies.fiscalProfiles` | `list`, `upsert`, `approve` |
+| `arquivix.companies.serviceTaxProfiles` | `list`, `create`, `update`, `remove`, `approve` |
+| `arquivix.companies.serviceFavorites` | `list`, `create`, `remove` |
+| `arquivix.certificates` | `upload`, `list`, `remove` |
+| `arquivix.invoices` | `create`, `createBatch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review` |
+| `arquivix.customers` | `search`, `iterate`, `get`, `update`, `remove` |
+| `arquivix.cnpj` | `lookup` |
+| `arquivix.schedules` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `listRuns`, `iterateRuns` |
+| `arquivix.imports` | `start`, `list`, `get`, `emit`, `listRows`, `iterateRows`, `updateRow`, `discard`, `downloadTemplate`, `downloadErrors` |
+| `arquivix.integrations` | `listProviders`, `connections.*` (`create`, `list`, `get`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations`), `operations.completeCustomer`, `operations.retry` |
+| `arquivix.webhooks` | `list`, `iterate`, `create`, `remove`, `test`, `deliveries.list`, `deliveries.iterate`, `deliveries.stats`, `deliveries.retry` |
+| `arquivix.credits` | `balance`, `plans`, `history`, `iterateHistory`, `previewPurchase` |
+| `arquivix.billing` | `plan`, `usage` |
+| `arquivix.fiscalPortal` | `status` |
+| `arquivix.plans` | `list`, `get`, `quote` (public price catalog) |
+| `arquivix.health` | `live`, `ready` |
+
+Plan slugs are `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`); treat them as open strings. `credits.balance()` returns `balance` (plan notes plus loose notes), `planRemaining` and `avulsoBalance`. Buying credits and changing plans happen in the dashboard.
+
+A key only reaches the webhooks of its own environment: manage live webhooks with a `arquivix_live_` key. Webhook URLs that resolve to private networks are refused.
+
+## CLI
+
+```bash
+arquivix config set apiKey arquivix_test_xxx
+arquivix config set baseUrl https://api.notas.arquivix.com      # optional
+arquivix companies list --json
+arquivix invoices calculate --file nota.json
+arquivix invoices create --file nota.json --idempotency-key order-1 --email
+arquivix invoices batch --file lote.json   # { "invoices": [ ...up to 50 ] }
+arquivix invoices pdf <id> -o nota.pdf
+arquivix invoices cancel <id> --reason issue_error --description "Wrong amount on the invoice"
+arquivix webhooks deliveries stats --hours 24
+arquivix credits balance
+arquivix credits preview --units 10
+arquivix cnpj 11222333000181
+arquivix customers search --search ana
+arquivix schedules list --status active
+arquivix imports start notas.xlsx --company-id <id>
+arquivix package download <companyId> --month 2026-10
+arquivix billing usage
+arquivix health live
+```
+
+Config precedence: flags (`--api-key`, `--base-url`) > env (`ARQUIVIX_API_KEY`, `ARQUIVIX_BASE_URL`) > `~/.config/arquivix/config.json` (written by `arquivix config set`). Every command accepts `--json` for raw output; API errors print `code`, `requestId` and field `details` to stderr and exit with code 1. Run `arquivix --help` or `arquivix <group> --help` for the full list.
+
+## Behavior
+
+- **Auth.** Every request sends `X-API-Key`. Keys are `arquivix_test_...` or `arquivix_live_...` and belong to one account and environment. All routes live under `/v1`.
+- **Base URL.** Defaults to `https://api.notas.arquivix.com`. Plain `http://` is only accepted for loopback and private hosts unless you pass `allowInsecureHttp: true`.
+- **Responses.** Single resources and lists come back as the API's `data`; lists add `pagination`. `204 No Content` resolves to `{ data: null }`, and PDF/XML downloads resolve to `{ buffer, mimeType, fileName }`.
+- **Errors.** Network failures, timeouts, non-2xx responses and malformed JSON all resolve to `{ error }`. `code` is the API's `ERROR_*` code, falling back to `http_<status>`; transport failures use `network_error`, `timeout` and `invalid_json`. On `429`, `retryAfter` holds the seconds to wait.
+- **Timeout.** 30 seconds by default (`timeoutMs`).
+- **Idempotency.** `invoices.create` and `invoices.sendEmail` accept `{ idempotencyKey }`, sent as the `Idempotency-Key` header.
+- **Environments.** The key decides the environment (`test` or `live`).
+
+## Development
+
+```bash
+yarn install
+yarn test        # vitest
+yarn typecheck   # tsc --noEmit
+yarn lint        # biome check
+yarn build       # tsup (ESM + CJS + types)
+yarn gen:types   # regenerate src/types/openapi.ts from spec/openapi.json
+```
+
+`test/contract/coverage.test.ts` loads `spec/openapi.json` and fails when an operation has no SDK method. To follow a new contract, replace `spec/openapi.json`, run `yarn gen:types` and map the new operations. Live contract tests run only when `ARQUIVIX_API_KEY` and `ARQUIVIX_BASE_URL` point to a reachable instance.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
