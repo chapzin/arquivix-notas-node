@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 import type { Company } from "../../types/company";
-import type { PixKey, PixKeySetParams } from "../../types/receivables";
+import type { PaymentReminder, PixKey, PixKeySetParams } from "../../types/receivables";
 import { buildClient } from "../config";
 import { type CliOptions, commonOptions } from "../options";
 import { fail, failFatal, printJson, printPage } from "../output";
@@ -15,6 +15,17 @@ function printPixKey(key: PixKey | null): void {
 	}
 	process.stdout.write(`${key.type}: ${key.key}\n`);
 	if (key.warning) process.stdout.write(`${key.warning}\n`);
+}
+
+function printPaymentReminder(reminder: PaymentReminder): void {
+	if (!reminder.enabled) {
+		process.stdout.write("Payment reminder: off\n");
+		return;
+	}
+	process.stdout.write(
+		`Payment reminder: on, ${reminder.daysAfterIssue} days after the issue (at most ${reminder.maxReminders})\n`,
+	);
+	process.stdout.write(`replyTo: ${reminder.replyTo ?? "account owner"}\n`);
 }
 
 function toRow(company: Company): Record<string, unknown> {
@@ -157,6 +168,52 @@ export function registerCompanies(program: Command): void {
 			if (result.error) fail(result.error, Boolean(opts.json));
 			if (opts.json) return printJson(result.data);
 			process.stdout.write("Pix key removed.\n");
+		});
+
+	const reminder = companies
+		.command("payment-reminder")
+		.description("E-mail with the Pix of the note to customers who have not paid (off by default)");
+
+	commonOptions(reminder.command("get").description("Show the payment reminder of a company"))
+		.argument("<id>", "Company id")
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions;
+			const result = await buildClient(opts).companies.getPaymentReminder(id);
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			printPaymentReminder(result.data);
+		});
+
+	commonOptions(reminder.command("set").description("Turn the payment reminder on or off"))
+		.argument("<id>", "Company id")
+		.option("--enabled <on|off>", "Turn it on or off")
+		.option("--days <n>", "Days after the issue for the first reminder (1 to 30)")
+		.option("--reply-to <email>", "Where the customer's reply goes; 'owner' for the account owner")
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions & {
+				enabled?: string;
+				days?: string;
+				replyTo?: string;
+			};
+			const params: { enabled?: boolean; daysAfterIssue?: number; replyTo?: string | null } = {};
+			if (opts.enabled !== undefined) {
+				if (opts.enabled !== "on" && opts.enabled !== "off")
+					failFatal("--enabled must be on or off");
+				params.enabled = opts.enabled === "on";
+			}
+			if (opts.days !== undefined) {
+				const days = Number(opts.days);
+				if (!Number.isInteger(days) || days < 1 || days > 30)
+					failFatal("--days must be a whole number from 1 to 30");
+				params.daysAfterIssue = days;
+			}
+			if (opts.replyTo !== undefined)
+				params.replyTo = opts.replyTo === "owner" ? null : opts.replyTo;
+			if (Object.keys(params).length === 0) failFatal("Pass --enabled, --days or --reply-to");
+			const result = await buildClient(opts).companies.setPaymentReminder(id, params);
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			printPaymentReminder(result.data);
 		});
 
 	commonOptions(companies.command("remove").description("Delete a company"))
