@@ -556,6 +556,7 @@ export interface CreateWebhookConfig {
 		| "cte.document.cancelled"
 		| "cte.document.cancellation_rejected"
 		| "cte.document.corrected"
+		| "nfse.invoice.viewed"
 	>;
 	/** HTTPS (or HTTP) address that receives the events. */
 	url: string;
@@ -861,9 +862,27 @@ export interface EmailOptions {
 	send?: boolean;
 }
 
+export interface EmailPreferences {
+	/** The monthly DAS-MEI reminder (from day 15, for accounts with an active MEI company, with the PGMEI link). Turned off by the link in the e-mail or here. */
+	dasMeiReminder: boolean;
+}
+
 export interface EmitImport {
 	/** Email each issued invoice to the customer. Only rows that have a customer email are sent. */
 	sendEmail?: boolean;
+}
+
+export interface ExplainedError {
+	acao: "corrigir_campo" | "tentar_depois" | "falar_com_contador" | "cadastrar_na_prefeitura";
+	/** The field to fix, such as `tomador.cpf` */
+	campo: string | null;
+	/** Sefin rule (E0206) or Arquivix Notas code */
+	codigo: string;
+	/** What happened and what to do, in plain Portuguese */
+	mensagem_leiga: string;
+	mensagem_original: string | null;
+	/** False for a code we do not know yet: the text then asks to show the original message to the accountant */
+	reconhecido: boolean;
 }
 
 export interface FiscalProfile {
@@ -1187,6 +1206,8 @@ export interface Invoice {
 	emailStatus: "queued" | "sent" | "failed" | null | null;
 	/** Environment the invoice was issued in. */
 	environment: "test" | "live";
+	/** The last error in plain Portuguese, with the field to fix and the action (NFS-e). Null when the invoice has no error. */
+	explainedError?: ExplainedError | null | null;
 	/** Your own reference, sent as `externalId` on creation. */
 	externalId: string | null;
 	fiscalProvider: string;
@@ -1203,6 +1224,8 @@ export interface Invoice {
 	lastErrorProvider: string | null;
 	/** The NFS-e number, a JSON integer (at most 15 digits, within the safe integer range of JavaScript). The leading zeros of the printed number are not kept. */
 	nfseNumber: number | null;
+	/** When the issuer marked the note as paid. Set by hand (POST /v1/invoices/{id}/paid); there is no automatic reconciliation of the Pix */
+	paidAt?: string | null;
 	/** What the national portal reported after authorization (customer rejected the invoice, or the portal blocked it). */
 	portalFlag?: "taker_rejected" | "blocked" | null | null;
 	scheduledFor?: string | null;
@@ -1232,6 +1255,8 @@ export interface Invoice {
 	/** The kind of note. Always `nfse` here; NF-e and NFC-e answer `nfe` and `nfce`. */
 	type: "nfse";
 	updatedAt: string;
+	/** When the customer first opened the public link of the note (link previews, scanners and prefetch are ignored) */
+	viewedAt?: string | null;
 }
 
 export interface InvoiceBatch {
@@ -1299,6 +1324,8 @@ export interface InvoiceCalculation {
 	competenceDate: string;
 	disclaimer: string;
 	netReceivableAmount: string | null;
+	/** What the Sefin may refuse, in plain Portuguese, with the field and what to do. Warnings only: they never block the calculation or the issue. */
+	pendencias: Array<Pendency>;
 	pendingFields: Array<PendingField>;
 	preEmission: true;
 	status: "ready" | "blocked";
@@ -1373,6 +1400,14 @@ export interface InvoiceOverview {
 	recentInvoices: Array<Invoice | OverviewNfeItem>;
 	timezone: string;
 	to: string;
+}
+
+export interface InvoicePix {
+	/** Amount inside the code, in reais: the net receivable of the note (after withheld taxes). */
+	amount: number | null;
+	/** Static Pix BR Code (EMV) of the net amount of the note, with `NFSe<number>` as reference. Null when the company has no Pix key, the note is not authorized or it is already marked paid. */
+	copiaECola: string | null;
+	invoiceId: string;
 }
 
 export interface InvoiceReviewResult {
@@ -2033,10 +2068,14 @@ export interface Obligation {
 export interface OverviewCounts {
 	/** NFS-e, NF-e and NFC-e authorized. */
 	authorized: number;
+	/** Authorized NFS-e marked paid by hand (`paidAt`); nothing is reconciled automatically. */
+	paid: number;
 	/** Queued and processing notes of every type. */
 	processing: number;
 	/** Rejected (NF-e also denied). */
 	rejected: number;
+	/** Authorized NFS-e whose public link the customer already opened (`viewedAt`). */
+	viewed: number;
 }
 
 export interface OverviewDay {
@@ -2072,6 +2111,12 @@ export interface PackageSummary {
 	total: string;
 }
 
+export interface Pendency {
+	campo: string;
+	mensagem: string;
+	sugestao: string;
+}
+
 export interface PendingField {
 	field: string;
 	reason: string;
@@ -2080,6 +2125,19 @@ export interface PendingField {
 export interface PisCofinsRegime {
 	cst: string;
 	regime: "CUMULATIVE" | "NON_CUMULATIVE";
+}
+
+export interface PixKey {
+	/** The key is not the CNPJ of the company and whoever set it declared it belongs to the company or its owner. */
+	declaredByOwner: boolean;
+	/** The key as saved. A CPF (`***.982.247-**`) and a phone (`+5585*****5678`) come masked. */
+	key: string;
+	/** The key is the CNPJ of the company itself. */
+	matchesCompanyTaxId: boolean;
+	type: "cpf" | "cnpj" | "email" | "phone" | "random";
+	updatedAt: string;
+	/** In Portuguese, when the key is not the CNPJ of the company: the payer sees the name of the key holder. */
+	warning: string | null;
 }
 
 export interface Plan {
@@ -2369,6 +2427,26 @@ export interface SendAccountantPackage {
 	month: string;
 }
 
+export interface ServiceCodeSuggestion {
+	aviso_mei: {
+		/** Legal source of the warning. */
+		fonte: string;
+		mensagem: string;
+		ocupacao: string;
+	} | null;
+	candidatos: Array<{
+		confianca: "alta" | "media" | "baixa";
+		/** National service code, 6 digits. */
+		cTribNac: string;
+		/** Official description. */
+		descricao: string;
+		/** Subitem of the LC 116/2003 list. */
+		item_lc116: string;
+		/** Why the code was suggested. */
+		motivo: string;
+	}>;
+}
+
 export interface ServiceFavorite {
 	/** Default amount, in cents. */
 	amountCents: number | null;
@@ -2459,6 +2537,14 @@ export interface ServiceTaxProfile {
 export interface SetDpsSequence {
 	/** The number of the last DPS the company already issued in this series (see the DPS number in the last note, PDF or XML). The next note uses the following number. */
 	lastNumber: number;
+}
+
+export interface SetPixKey {
+	/** Required (true) when the key is not the CNPJ of the company: you declare it belongs to the company or its owner. */
+	declaredByOwner?: boolean;
+	/** The key. CPF and CNPJ with or without punctuation, e-mail, phone with area code (+55 is added) or the random key (UUID). */
+	key: string;
+	type: "cpf" | "cnpj" | "email" | "phone" | "random";
 }
 
 export interface SubstituteInvoice {
@@ -2552,6 +2638,11 @@ export interface UpdateCustomer {
 	name?: string;
 	/** State registration (IE). Send null to remove. */
 	stateRegistration?: string | null;
+}
+
+export interface UpdateEmailPreferences {
+	/** The monthly DAS-MEI reminder (from day 15, for accounts with an active MEI company). */
+	dasMeiReminder: boolean;
 }
 
 export interface UpdateImportRow {
@@ -2708,7 +2799,8 @@ export type WebhookEventType =
 	| "cte.document.manual_review"
 	| "cte.document.cancelled"
 	| "cte.document.cancellation_rejected"
-	| "cte.document.corrected";
+	| "cte.document.corrected"
+	| "nfse.invoice.viewed";
 
 export interface WebhookRetried {
 	retried: true;

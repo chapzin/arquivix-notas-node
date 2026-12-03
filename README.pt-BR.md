@@ -2,9 +2,9 @@
 
 **SDK e CLI em Node.js para a API do [Arquivix Notas](https://notas.arquivix.com).** Cadastre empresas, calcule impostos, emita notas, acompanhe por webhook e baixe PDF e XML, no Node 18+, com resultados tipados. English: [README.md](README.md).
 
-Situação: a NFS-e está em produção. NF-e, NFC-e e CT-e funcionam por enquanto só em homologação (teste); a produção vem em breve. Regimes: MEI e Simples Nacional.
+Situação: a NFS-e está em produção. NF-e, NFC-e e CT-e funcionam por enquanto só em homologação (teste); a produção vem em breve. Regimes: MEI e Simples Nacional. Pix: estático pela chave da empresa, sem conciliação automática; a nota é marcada como paga à mão.
 
-Contrato: OpenAPI 0.4.0, 129 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método (`test/contract/coverage.test.ts` confere). A lista completa de recursos e métodos está no [README.md](README.md#resources).
+Contrato: OpenAPI 0.4.0, 138 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método (`test/contract/coverage.test.ts` confere). A lista completa de recursos e métodos está no [README.md](README.md#resources).
 
 ## Instalação
 
@@ -50,11 +50,27 @@ const { data: pronto } = await arquivix.cte.readiness(empresaId);
 
 Uma chave de produção recebe `NFE_PRODUCTION_DISABLED` enquanto a produção não for liberada.
 
-## Sugestão de código de serviço (prévia)
+## Sugestão de código de serviço
 
-`serviceCodes.suggest` segue a rota `GET /service-codes/suggest`, que ainda não está no contrato publicado; até entrar, a API pode responder `404`.
+`serviceCodes.suggest` (`GET /service-codes/suggest`) sugere códigos nacionais de serviço (cTribNac) para uma descrição em palavras do dia a dia.
 
 ```ts
 const { data } = await arquivix.serviceCodes.suggest("criação de sites", { companyId: empresaId });
 // data.candidatos[0].cTribNac, .descricao, .confianca; data.aviso_mei para empresa MEI
+```
+
+## Receber por Pix
+
+Cadastre a chave Pix da empresa uma vez: toda nota autorizada passa a levar um Pix estático (BR Code) do valor líquido. O Pix é estático, pela chave da empresa: não há conciliação automática, e a nota é marcada como paga à mão. Chave que não é o CNPJ da empresa exige `declaredByOwner: true`.
+
+```ts
+const { data: key } = await arquivix.companies.setPixKey(empresaId, { type: "cnpj", key: "12345678000195" });
+const { data: pix } = await arquivix.invoices.pix(notaId); // pix.copiaECola, pix.amount
+await arquivix.invoices.markPaid(notaId); // paidAt; unmarkPaid undoes it
+```
+
+## Preferências de e-mail
+
+```ts
+await arquivix.emailPreferences.update({ dasMeiReminder: false });
 ```

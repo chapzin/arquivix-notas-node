@@ -5,6 +5,7 @@ import { CompaniesResource } from "./resources/companies";
 import { CreditsResource } from "./resources/credits";
 import { CteResource } from "./resources/cte";
 import { CustomersResource } from "./resources/customers";
+import { EmailPreferencesResource } from "./resources/email-preferences";
 import { FiscalPortalResource } from "./resources/fiscal-portal";
 import { HealthResource } from "./resources/health";
 import { ImportsResource } from "./resources/imports";
@@ -35,6 +36,7 @@ export class Arquivix {
 	readonly credits: CreditsResource;
 	readonly cte: CteResource;
 	readonly customers: CustomersResource;
+	readonly emailPreferences: EmailPreferencesResource;
 	readonly fiscalPortal: FiscalPortalResource;
 	readonly health: HealthResource;
 	readonly imports: ImportsResource;
@@ -69,6 +71,7 @@ export class Arquivix {
 		this.credits = new CreditsResource(http);
 		this.cte = new CteResource(http);
 		this.customers = new CustomersResource(http);
+		this.emailPreferences = new EmailPreferencesResource(http);
 		this.fiscalPortal = new FiscalPortalResource(http);
 		this.imports = new ImportsResource(http);
 		this.integrations = new IntegrationsResource(http);

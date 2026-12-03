@@ -8,6 +8,7 @@ import type {
 	RevenueSummary,
 } from "../types/company";
 import type { NfeSettings, NfeSettingsUpdateParams } from "../types/nfe";
+import type { PixKey, PixKeySetParams } from "../types/receivables";
 import { AccountantPackageResource } from "./accountant-package";
 import { DpsSequenceResource } from "./dps-sequence";
 import { FiscalProfilesResource } from "./fiscal-profiles";
@@ -85,6 +86,34 @@ export class CompaniesResource {
 			method: "GET",
 			path: `/companies/${encodeURIComponent(id)}/revenue-summary`,
 			query: { year: params.year },
+		});
+	}
+
+	/** Pix key of the company, or `null` when it has none. */
+	getPixKey(id: string): Promise<Result<PixKey | null>> {
+		return this.http.request<PixKey | null>({
+			method: "GET",
+			path: `/companies/${encodeURIComponent(id)}/pix-key`,
+		});
+	}
+
+	/**
+	 * Saves the Pix key printed on the notes as a static Pix (no automatic reconciliation). A key that is
+	 * not the CNPJ of the company needs `declaredByOwner: true`.
+	 */
+	setPixKey(id: string, params: PixKeySetParams): Promise<Result<PixKey>> {
+		return this.http.request<PixKey>({
+			method: "PUT",
+			path: `/companies/${encodeURIComponent(id)}/pix-key`,
+			body: params,
+		});
+	}
+
+	/** Removes the Pix key; the notes stop carrying the Pix code. */
+	deletePixKey(id: string): Promise<Result<null>> {
+		return this.http.request<null>({
+			method: "DELETE",
+			path: `/companies/${encodeURIComponent(id)}/pix-key`,
 		});
 	}
 

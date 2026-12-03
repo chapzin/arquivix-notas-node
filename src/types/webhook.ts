@@ -60,6 +60,7 @@ export const WEBHOOK_EVENTS = [
 	"cte.document.cancelled",
 	"cte.document.cancellation_rejected",
 	"cte.document.corrected",
+	"nfse.invoice.viewed",
 ] as const satisfies readonly WebhookEventType[];
 
 /** Events you can subscribe to. `webhook.test` is only sent by `webhooks.test()` and cannot be subscribed. */

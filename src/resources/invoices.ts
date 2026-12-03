@@ -34,6 +34,7 @@ import type {
 	NfeValidation,
 } from "../types/nfe";
 import type { ProductCalculateRequest, ProductCalculation } from "../types/openapi";
+import type { InvoicePix } from "../types/receivables";
 import type { Schedule } from "../types/schedule";
 import { InvoiceInutilizationsResource } from "./invoice-inutilizations";
 
@@ -278,6 +279,30 @@ export class InvoicesResource {
 			method: "POST",
 			path: `/invoices/${encodeURIComponent(id)}/corrections`,
 			body: params,
+		});
+	}
+
+	/** Static Pix of the net amount of an authorized note (key of the company, no reconciliation). */
+	pix(id: string): Promise<Result<InvoicePix>> {
+		return this.http.request<InvoicePix>({
+			method: "GET",
+			path: `/invoices/${encodeURIComponent(id)}/pix`,
+		});
+	}
+
+	/** Marks the note paid by hand (`paidAt`); nothing is reconciled automatically. */
+	markPaid(id: string): Promise<Result<Invoice>> {
+		return this.http.request<Invoice>({
+			method: "POST",
+			path: `/invoices/${encodeURIComponent(id)}/paid`,
+		});
+	}
+
+	/** Undoes `markPaid` (`paidAt` back to null). */
+	unmarkPaid(id: string): Promise<Result<Invoice>> {
+		return this.http.request<Invoice>({
+			method: "DELETE",
+			path: `/invoices/${encodeURIComponent(id)}/paid`,
 		});
 	}
 

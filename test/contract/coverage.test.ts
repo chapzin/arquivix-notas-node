@@ -328,6 +328,18 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 		call: (c) => c.companies.updateNfeSettings(P, {} as NfeSettingsUpdateParams),
 		params: { id: P },
 	},
+	companies_getPixKey: { call: (c) => c.companies.getPixKey(P), params: { id: P } },
+	companies_setPixKey: {
+		call: (c) => c.companies.setPixKey(P, { type: "cnpj", key: "12.345.678/0001-95" }),
+		params: { id: P },
+	},
+	companies_deletePixKey: { call: (c) => c.companies.deletePixKey(P), params: { id: P } },
+	emailPreferences_get: { call: (c) => c.emailPreferences.get() },
+	emailPreferences_update: { call: (c) => c.emailPreferences.update({ dasMeiReminder: false }) },
+	invoices_getPix: { call: (c) => c.invoices.pix(P), params: { id: P } },
+	invoices_markPaid: { call: (c) => c.invoices.markPaid(P), params: { id: P } },
+	invoices_unmarkPaid: { call: (c) => c.invoices.unmarkPaid(P), params: { id: P } },
+	serviceCodes_suggest: { call: (c) => c.serviceCodes.suggest("criação de sites") },
 	companies_revenueSummary: {
 		call: (c) => c.companies.revenueSummary(P, { year: 2026 }),
 		params: { id: P },
@@ -411,9 +423,9 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 };
 
 describe("contract coverage", () => {
-	it("targets the contract 0.4.0 with 129 operations", () => {
+	it("targets the contract 0.4.0 with 138 operations", () => {
 		expect(spec.info.version).toBe("0.4.0");
-		expect(operations).toHaveLength(129);
+		expect(operations).toHaveLength(138);
 	});
 
 	it("maps every operationId of the contract, and nothing else", () => {
@@ -465,6 +477,6 @@ describe("contract coverage", () => {
 	it("WEBHOOK_EVENTS equals the WebhookEventType enum of the contract", () => {
 		const contract = spec.components.schemas.WebhookEventType.enum ?? [];
 		expect([...WEBHOOK_EVENTS].sort()).toEqual([...contract].sort());
-		expect(contract).toHaveLength(50);
+		expect(contract).toHaveLength(51);
 	});
 });

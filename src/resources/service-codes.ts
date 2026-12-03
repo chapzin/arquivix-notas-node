@@ -2,10 +2,6 @@ import type { Result } from "../error";
 import type { HttpTransport } from "../transport";
 import type { ServiceCodeSuggestParams, ServiceCodeSuggestion } from "../types/service-code";
 
-/**
- * Preview: `GET /service-codes/suggest` is not in the published contract yet; until it is, the API
- * may answer 404.
- */
 export class ServiceCodesResource {
 	constructor(private readonly http: HttpTransport) {}
 

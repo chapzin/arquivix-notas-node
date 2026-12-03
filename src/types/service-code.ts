@@ -1,7 +1,3 @@
-/**
- * Preview: `GET /service-codes/suggest` is not in the published contract yet. The shape follows the
- * API code and may change before it is published.
- */
 export interface ServiceCodeCandidate {
 	/** National service code, 6 digits. */
 	cTribNac: string;

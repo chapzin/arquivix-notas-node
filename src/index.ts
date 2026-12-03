@@ -83,6 +83,14 @@ export type {
 	CustomerUpdateParams,
 } from "./types/customer";
 export type { FiscalPortalStatus } from "./types/portal";
+export type {
+	EmailPreferences,
+	EmailPreferencesUpdateParams,
+	InvoicePix,
+	PixKey,
+	PixKeySetParams,
+} from "./types/receivables";
+export type { ExplainedError, Pendency } from "./types/openapi";
 export {
 	INVOICE_CANCELLATION_REASONS,
 	type CalculatedTax,
