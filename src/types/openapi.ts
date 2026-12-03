@@ -839,6 +839,14 @@ export interface Deleted {
 	deleted: true;
 }
 
+export interface Device {
+	createdAt: string;
+	id: string;
+	platform: "android" | "ios";
+	/** Last time the app registered this token. */
+	updatedAt: string;
+}
+
 export interface DpsNumberingCheck {
 	checkedAt: string | null;
 	/** True when every number asked was used, so more may be used after `suggestedNext`. */
@@ -883,6 +891,36 @@ export interface ExplainedError {
 	mensagem_original: string | null;
 	/** False for a code we do not know yet: the text then asks to show the original message to the accountant */
 	reconhecido: boolean;
+}
+
+export interface ExternalInvoice {
+	accessKey: string;
+	/** Service amount (`vServ`), in reais. */
+	amount: number;
+	cancelledAt: string | null;
+	companyId: string;
+	competenceDate: string;
+	/** `issued`: the company is the provider. `received`: the company is the taker. */
+	direction: "issued" | "received";
+	environment: "test" | "live";
+	id: string;
+	importedAt: string;
+	/** Processed at the portal (`dhProc`). */
+	issuedAt: string;
+	nfseNumber: string;
+	/** For a received note (the company is the taker): it is kept here but does not count in the revenue nor in the MEI limit. */
+	notice: string | null;
+	providerName: string | null;
+	providerTaxId: string | null;
+	readOnly: true;
+	/** National taxation code (`cTribNac`). */
+	serviceCode: string | null;
+	serviceDescription: string | null;
+	source: "external";
+	status: "authorized" | "cancelled";
+	takerName: string | null;
+	takerTaxId: string | null;
+	type: "nfse";
 }
 
 export interface FiscalProfile {
@@ -1396,8 +1434,9 @@ export interface InvoiceOverview {
 	dailyActivity: Array<OverviewDay>;
 	from: string;
 	period: "7d" | "30d";
-	/** The 5 newest notes of every type, told apart by `type`: an NFS-e is the whole invoice (`type: "nfse"`); an NF-e or NFC-e is a short line. */
-	recentInvoices: Array<Invoice | OverviewNfeItem>;
+	/** The 5 newest notes of every type, told apart by `type`: an NFS-e is the whole invoice (`type: "nfse"`); an NF-e or NFC-e is a short line; an NFS-e issued outside Arquivix Notas is a short line with `source: "external"`. */
+	recentInvoices: Array<Invoice | OverviewNfeItem | OverviewExternalItem>;
+	source: "all" | "arquivix" | "external";
 	timezone: string;
 	to: string;
 }
@@ -2059,6 +2098,21 @@ export type NfseInvoiceRequest = CreateInvoice & {
 	type?: "nfse";
 };
 
+export interface NotificationPreferences {
+	push: {
+		/** The monthly DAS-MEI reminder, on the day it goes out. */
+		dasMeiReminder: boolean;
+		/** An NFS-e, NF-e or NFC-e was authorized. */
+		invoiceAuthorized: boolean;
+		/** An NFS-e was marked as paid. */
+		invoicePaid: boolean;
+		/** An NFS-e, NF-e or NFC-e was rejected. */
+		invoiceRejected: boolean;
+		/** The customer opened the public link of an NFS-e. */
+		invoiceViewed: boolean;
+	};
+}
+
 export interface Obligation {
 	missingFields?: Array<string>;
 	reason?: string;
@@ -2081,6 +2135,26 @@ export interface OverviewCounts {
 export interface OverviewDay {
 	count: number;
 	date: string;
+}
+
+export interface OverviewExternalItem {
+	accessKey: string;
+	/** Service amount (`vServ`), a decimal text. */
+	amount: string;
+	/** Processed at the national portal (`dhProc`). */
+	authorizedAt: string;
+	companyId: string;
+	/** Same as `authorizedAt`. */
+	createdAt: string;
+	environment: "test" | "live";
+	id: string;
+	number: number | null;
+	readOnly: true;
+	/** Name of the taker. */
+	recipientName: string | null;
+	source: "external";
+	status: "authorized" | "cancelled";
+	type: "nfse";
 }
 
 export interface OverviewNfeItem {
@@ -2109,6 +2183,20 @@ export interface PackageSummary {
 	month: string;
 	/** Sum of the gross amount of the authorized notes, in BRL, as a decimal string with two places. */
 	total: string;
+}
+
+export interface PaymentReminder {
+	/** Days after the issue of the NFS-e to send the first reminder; the second one goes the same number of days after the first. */
+	daysAfterIssue: number;
+	/** The customers of the company get a payment reminder. Off by default. */
+	enabled: boolean;
+	/** When it was turned on. Only notes issued from then on get reminders; null while it is off. */
+	enabledAt: string | null;
+	/** Most reminders one NFS-e gets. */
+	maxReminders: 2;
+	/** Where the reply of the customer goes; null uses the e-mail of the owner of the account. */
+	replyTo: string | null;
+	updatedAt: string | null;
 }
 
 export interface Pendency {
@@ -2272,6 +2360,19 @@ export interface PurchasePreview {
 	units: number;
 }
 
+export interface PushPreferences {
+	/** On the DAS-MEI due day (the 20th or the next business day), apart from the e-mail reminder. */
+	dasMeiReminder?: boolean;
+	/** An NFS-e, NF-e or NFC-e was authorized. */
+	invoiceAuthorized?: boolean;
+	/** An NFS-e was marked as paid. */
+	invoicePaid?: boolean;
+	/** An NFS-e, NF-e or NFC-e was rejected. */
+	invoiceRejected?: boolean;
+	/** The customer opened the public link of an NFS-e. */
+	invoiceViewed?: boolean;
+}
+
 export interface PutRules {
 	rules: Array<IntegrationRuleInput>;
 }
@@ -2297,6 +2398,12 @@ export interface RecurrenceOptions {
 	/** Last day the recurrence may run (inclusive). Without it the recurrence runs until paused or cancelled. */
 	endsOn?: string;
 	frequency: "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+}
+
+export interface RegisterDevice {
+	platform: "android" | "ios";
+	/** The FCM registration token the app got from Firebase (Android and iOS). Never shown back. */
+	token: string;
 }
 
 export interface RegistryWarning {
@@ -2327,15 +2434,22 @@ export interface RevenueSummary {
 	excesso_efeito: string | null;
 	/** atencao from 80% of the limit, passou above it. Null without a limit. */
 	faixa: "ok" | "atencao" | "passou" | null | null;
-	/** Authorized NFS-e of the year by competence date, in reais. Cancelled notes stay out; a replaced note counts once (its substitute). */
+	/** Authorized NFS-e of the year by competence date, of the origin asked, in reais. Cancelled notes stay out; a replaced note counts once (its substitute). */
 	faturado_ano: number;
+	/** Year total of each origin, whatever `origem` is. */
+	faturado_por_origem: {
+		arquivix: number;
+		externa: number;
+	};
 	/** The rule used, with the 20% tolerance, in Portuguese. */
 	limite_regra: string;
 	/** Limit of the regime for the year, in reais. MEI: R$ 81.000,00 up to 2026, R$ 110.000,00 in 2027 and R$ 140.000,00 from 2028 (LC 238/2026, conditioned on the annual budget law, art. 3º); in the opening year, the monthly share times the months since the opening month. Simples Nacional: R$ 4.800.000,00 as a reference. Null for Lucro Presumido, Lucro Real or an unknown regime. */
 	limite_vigente: number | null;
-	/** faturado_ano / limite_vigente, in percent. */
+	/** Origin asked: `arquivix`, NFS-e issued here; `externa`, NFS-e the company issued elsewhere, imported from the national portal; `todas`, both. */
+	origem: "todas" | "arquivix" | "externa";
+	/** Revenue of both origins / limite_vigente, in percent. The limit fields (percentual_usado, projecao_ano, faixa, excesso) always add both origins. */
 	percentual_usado: number | null;
-	/** 12 totals in reais, January first. */
+	/** 12 totals in reais of the origin asked, January first. */
 	por_mes: Array<number>;
 	/** Current year: average of the closed months times the active months of the year (null in the first month). Past years: faturado_ano. */
 	projecao_ano: number | null;
@@ -2545,6 +2659,15 @@ export interface SetDpsSequence {
 	lastNumber: number;
 }
 
+export interface SetPaymentReminder {
+	/** Days after the issue of the note for the first reminder; the second one comes the same number of days after the first. */
+	daysAfterIssue?: number;
+	/** Turns the reminder on or off. Turning it on reaches the notes issued from that moment on. */
+	enabled?: boolean;
+	/** Where the customer's reply goes. null uses the e-mail of the account owner. */
+	replyTo?: string | null;
+}
+
 export interface SetPixKey {
 	/** Required (true) when the key is not the CNPJ of the company: you declare it belongs to the company or its owner. */
 	declaredByOwner?: boolean;
@@ -2656,6 +2779,11 @@ export interface UpdateImportRow {
 	item?: {
 		[key: string]: unknown;
 	};
+}
+
+export interface UpdateNotificationPreferences {
+	/** Push notices to change; the ones left out stay as they are. */
+	push: PushPreferences;
 }
 
 export interface UpdateSchedule {

@@ -84,9 +84,17 @@ export type {
 } from "./types/customer";
 export type { FiscalPortalStatus } from "./types/portal";
 export type {
+	Device,
+	DeviceRegisterParams,
 	EmailPreferences,
 	EmailPreferencesUpdateParams,
+	ExternalInvoice,
+	ExternalInvoiceListParams,
 	InvoicePix,
+	NotificationPreferences,
+	NotificationPreferencesUpdateParams,
+	PaymentReminder,
+	PaymentReminderSetParams,
 	PixKey,
 	PixKeySetParams,
 } from "./types/receivables";

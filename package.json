@@ -1,6 +1,6 @@
 {
   "name": "arquivix-notas-node",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Node.js SDK and CLI for the Arquivix NFS-e API",
   "license": "MIT",
   "type": "module",

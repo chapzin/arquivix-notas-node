@@ -196,12 +196,17 @@ export class InvoicesResource {
 		});
 	}
 
-	/** Counts and daily activity of the key's environment (`GET /invoices/overview`). */
-	overview(params: { period?: "7d" | "30d" } = {}): Promise<Result<InvoiceOverview>> {
+	/**
+	 * Counts and daily activity of the key's environment (`GET /invoices/overview`). `source: "all"` or
+	 * `"external"` also brings the NFS-e imported from the national portal (`source: "external"` lines).
+	 */
+	overview(
+		params: { period?: "7d" | "30d"; source?: "arquivix" | "all" | "external" } = {},
+	): Promise<Result<InvoiceOverview>> {
 		return this.http.request<InvoiceOverview>({
 			method: "GET",
 			path: "/invoices/overview",
-			query: { period: params.period },
+			query: { period: params.period, source: params.source },
 		});
 	}
 

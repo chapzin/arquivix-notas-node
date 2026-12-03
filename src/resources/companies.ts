@@ -8,7 +8,12 @@ import type {
 	RevenueSummary,
 } from "../types/company";
 import type { NfeSettings, NfeSettingsUpdateParams } from "../types/nfe";
-import type { PixKey, PixKeySetParams } from "../types/receivables";
+import type {
+	PaymentReminder,
+	PaymentReminderSetParams,
+	PixKey,
+	PixKeySetParams,
+} from "../types/receivables";
 import { AccountantPackageResource } from "./accountant-package";
 import { DpsSequenceResource } from "./dps-sequence";
 import { FiscalProfilesResource } from "./fiscal-profiles";
@@ -79,13 +84,40 @@ export class CompaniesResource {
 	/**
 	 * Revenue of the year against the limit of the regime (`GET /companies/{id}/revenue-summary`):
 	 * authorized NFS-e by competence date, month by month, with the top customers and services.
-	 * Without `year`, the current year in São Paulo.
+	 * Without `year`, the current year in São Paulo. `origem` (`todas` by default, `arquivix`,
+	 * `externa`) filters the totals by origin; `faturado_por_origem` and the limit fields always add both.
 	 */
-	revenueSummary(id: string, params: { year?: number } = {}): Promise<Result<RevenueSummary>> {
+	revenueSummary(
+		id: string,
+		params: { year?: number; origem?: "todas" | "arquivix" | "externa" } = {},
+	): Promise<Result<RevenueSummary>> {
 		return this.http.request<RevenueSummary>({
 			method: "GET",
 			path: `/companies/${encodeURIComponent(id)}/revenue-summary`,
-			query: { year: params.year },
+			query: { year: params.year, origem: params.origem },
+		});
+	}
+
+	/** Payment reminder to the customers of the company (off by default). */
+	getPaymentReminder(id: string): Promise<Result<PaymentReminder>> {
+		return this.http.request<PaymentReminder>({
+			method: "GET",
+			path: `/companies/${encodeURIComponent(id)}/payment-reminder`,
+		});
+	}
+
+	/**
+	 * Turns the payment reminder on or off: at most 2 e-mails with the Pix of the note, `daysAfterIssue`
+	 * (1 to 30, default 3) apart. `replyTo: null` uses the e-mail of the account owner.
+	 */
+	setPaymentReminder(
+		id: string,
+		params: PaymentReminderSetParams,
+	): Promise<Result<PaymentReminder>> {
+		return this.http.request<PaymentReminder>({
+			method: "PUT",
+			path: `/companies/${encodeURIComponent(id)}/payment-reminder`,
+			body: params,
 		});
 	}
 

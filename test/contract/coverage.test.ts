@@ -339,6 +339,22 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 	invoices_getPix: { call: (c) => c.invoices.pix(P), params: { id: P } },
 	invoices_markPaid: { call: (c) => c.invoices.markPaid(P), params: { id: P } },
 	invoices_unmarkPaid: { call: (c) => c.invoices.unmarkPaid(P), params: { id: P } },
+	companies_getPaymentReminder: {
+		call: (c) => c.companies.getPaymentReminder(P),
+		params: { id: P },
+	},
+	companies_setPaymentReminder: {
+		call: (c) => c.companies.setPaymentReminder(P, { enabled: true }),
+		params: { id: P },
+	},
+	devices_register: { call: (c) => c.devices.register({ token: "t", platform: "ios" }) },
+	devices_delete: { call: (c) => c.devices.remove(P), params: { id: P } },
+	notificationPreferences_get: { call: (c) => c.notificationPreferences.get() },
+	notificationPreferences_update: {
+		call: (c) => c.notificationPreferences.update({ push: { invoicePaid: false } }),
+	},
+	externalInvoices_list: { call: (c) => c.externalInvoices.list({ direction: "received" }) },
+	externalInvoices_get: { call: (c) => c.externalInvoices.get(P), params: { id: P } },
 	serviceCodes_suggest: { call: (c) => c.serviceCodes.suggest("criação de sites") },
 	companies_revenueSummary: {
 		call: (c) => c.companies.revenueSummary(P, { year: 2026 }),
@@ -423,9 +439,9 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 };
 
 describe("contract coverage", () => {
-	it("targets the contract 0.5.0 with 138 operations", () => {
-		expect(spec.info.version).toBe("0.5.0");
-		expect(operations).toHaveLength(138);
+	it("targets the contract 0.6.0 with 146 operations", () => {
+		expect(spec.info.version).toBe("0.6.0");
+		expect(operations).toHaveLength(146);
 	});
 
 	it("maps every operationId of the contract, and nothing else", () => {

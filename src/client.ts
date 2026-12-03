@@ -5,12 +5,15 @@ import { CompaniesResource } from "./resources/companies";
 import { CreditsResource } from "./resources/credits";
 import { CteResource } from "./resources/cte";
 import { CustomersResource } from "./resources/customers";
+import { DevicesResource } from "./resources/devices";
 import { EmailPreferencesResource } from "./resources/email-preferences";
+import { ExternalInvoicesResource } from "./resources/external-invoices";
 import { FiscalPortalResource } from "./resources/fiscal-portal";
 import { HealthResource } from "./resources/health";
 import { ImportsResource } from "./resources/imports";
 import { IntegrationsResource } from "./resources/integrations";
 import { InvoicesResource } from "./resources/invoices";
+import { NotificationPreferencesResource } from "./resources/notification-preferences";
 import { PlansResource } from "./resources/plans";
 import { SchedulesResource } from "./resources/schedules";
 import { ServiceCodesResource } from "./resources/service-codes";
@@ -36,12 +39,17 @@ export class Arquivix {
 	readonly credits: CreditsResource;
 	readonly cte: CteResource;
 	readonly customers: CustomersResource;
+	/** Signed-in person only: an API key gets `403 USER_REQUIRED`. */
+	readonly devices: DevicesResource;
 	readonly emailPreferences: EmailPreferencesResource;
+	readonly externalInvoices: ExternalInvoicesResource;
 	readonly fiscalPortal: FiscalPortalResource;
 	readonly health: HealthResource;
 	readonly imports: ImportsResource;
 	readonly integrations: IntegrationsResource;
 	readonly invoices: InvoicesResource;
+	/** Signed-in person only: an API key gets `403 USER_REQUIRED`. */
+	readonly notificationPreferences: NotificationPreferencesResource;
 	readonly plans: PlansResource;
 	readonly schedules: SchedulesResource;
 	/** Preview: the route is not in the published contract yet. */
@@ -71,7 +79,9 @@ export class Arquivix {
 		this.credits = new CreditsResource(http);
 		this.cte = new CteResource(http);
 		this.customers = new CustomersResource(http);
+		this.devices = new DevicesResource(http);
 		this.emailPreferences = new EmailPreferencesResource(http);
+		this.externalInvoices = new ExternalInvoicesResource(http);
 		this.fiscalPortal = new FiscalPortalResource(http);
 		this.imports = new ImportsResource(http);
 		this.integrations = new IntegrationsResource(http);
@@ -81,6 +91,7 @@ export class Arquivix {
 		this.health = new HealthResource(http);
 		this.webhooks = new WebhooksResource(http);
 		this.invoices = new InvoicesResource(http);
+		this.notificationPreferences = new NotificationPreferencesResource(http);
 		this.plans = new PlansResource(http);
 	}
 }

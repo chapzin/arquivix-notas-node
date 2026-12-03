@@ -41,7 +41,7 @@ describe("headers", () => {
 		await arquivix.health.live();
 		expect(calls[0].headers["X-API-Key"]).toBe(API_KEY);
 		expect(calls[0].headers["User-Agent"]).toBe(`arquivix-notas-node/${VERSION}`);
-		expect(VERSION).toBe("0.5.0");
+		expect(VERSION).toBe("0.6.0");
 	});
 });
 

@@ -11,7 +11,7 @@
 
 Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Pix: each note carries a static Pix with the company key; there is no automatic reconciliation and a note is marked paid by hand. Em português: [README.pt-BR.md](README.pt-BR.md).
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.4.0, 138 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.6.0, 146 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
 
 ## Install
 
@@ -202,7 +202,12 @@ const { data: summary } = await arquivix.companies.revenueSummary(company.id, { 
 // summary.excesso ("ate_20" | "acima_20" | null), summary.excesso_efeito, summary.aviso_ano_anterior (MEI above the limit; all three null outside the MEI)
 ```
 
-Authorized NFS-e of the year by competence date. Without `year`, the current year.
+Authorized NFS-e of the year by competence date. Without `year`, the current year. NFS-e the company issued outside Arquivix Notas, imported from the national portal, count too: `origem` (`todas` by default, `arquivix`, `externa`) filters `faturado_ano`, `por_mes` and the tops, `faturado_por_origem` always brings both totals, and the limit fields always add both origins.
+
+```ts
+const { data: own } = await arquivix.companies.revenueSummary(company.id, { year: 2026, origem: "arquivix" });
+// own.origem, own.faturado_por_origem.arquivix, own.faturado_por_origem.externa
+```
 
 ### NF-e, NFC-e and CT-e (homologação)
 
@@ -244,6 +249,44 @@ await arquivix.emailPreferences.update({ dasMeiReminder: false });
 ```
 
 CLI: `arquivix email-preferences get` and `arquivix email-preferences set --das-mei-reminder off`.
+
+### Payment reminder to the customer
+
+Off by default. When on, the customer of each NFS-e issued after `enabledAt` gets at most 2 e-mails with the QR Code, the Pix copia e cola and the link of the note, `daysAfterIssue` days apart (1 to 30, default 3), while the note is authorized and not marked paid and the company has a Pix key. At most 1 reminder a day to the same customer and 200 a day per account; the customer can stop them from the link in the e-mail. `replyTo: null` sends the replies to the account owner.
+
+```ts
+const { data: reminder } = await arquivix.companies.setPaymentReminder(companyId, {
+  enabled: true,
+  daysAfterIssue: 5,
+  replyTo: "financeiro@empresa.com.br",
+});
+// reminder.enabledAt, reminder.maxReminders (2); errors PAYMENT_REMINDER_DAYS_INVALID, PAYMENT_REMINDER_REPLY_TO_INVALID
+```
+
+CLI: `arquivix companies payment-reminder get <id>` and `arquivix companies payment-reminder set <id> --enabled on --days 5 --reply-to owner`.
+
+### External invoices (read only)
+
+NFS-e the company issued outside Arquivix Notas, or received as taker, imported read only from the national portal. They never use credits; cancelling or replacing one answers `409 EXTERNAL_INVOICE_READ_ONLY`.
+
+```ts
+const { data: page } = await arquivix.externalInvoices.list({ companyId, direction: "issued", year: 2026 });
+const { data: note } = await arquivix.externalInvoices.get(page.data[0].id);
+const { data: overview } = await arquivix.invoices.overview({ period: "30d", source: "all" });
+// overview.recentInvoices may carry short lines with source: "external"
+```
+
+CLI: `arquivix external-invoices list --company <id> --direction issued --year 2026` and `arquivix external-invoices get <id>`.
+
+### Push notices (signed-in person)
+
+`devices` and `notificationPreferences` belong to a person signed in to the app: called with an API key the API answers `403 USER_REQUIRED`. Sending stays off until the platform turns it on.
+
+```ts
+const { data: device } = await arquivix.devices.register({ token: fcmToken, platform: "android" });
+await arquivix.notificationPreferences.update({ push: { invoiceViewed: false } });
+await arquivix.devices.remove(device.id);
+```
 
 ### Cancel an invoice
 
@@ -320,11 +363,11 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-Every one of the 138 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
+Every one of the 146 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
 
 | Resource | Methods |
 | --- | --- |
-| `arquivix.companies` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings`, `getPixKey`, `setPixKey`, `deletePixKey` |
+| `arquivix.companies` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings`, `getPixKey`, `setPixKey`, `deletePixKey`, `getPaymentReminder`, `setPaymentReminder` |
 | `arquivix.companies.accountantPackage` | `get`, `update`, `send`, `listSends` |
 | `arquivix.companies.invoicePackage` | `summary`, `download` (ZIP) |
 | `arquivix.companies.dpsSequence` | `get`, `set`, `check`, `confirm` |
@@ -347,6 +390,9 @@ Every one of the 138 operations of the contract has a method (`test/contract/cov
 | `arquivix.health` | `live`, `ready` |
 | `arquivix.serviceCodes` | `suggest` |
 | `arquivix.emailPreferences` | `get`, `update` |
+| `arquivix.externalInvoices` | `list`, `iterate`, `get` |
+| `arquivix.devices` | `register`, `remove` (signed-in person only) |
+| `arquivix.notificationPreferences` | `get`, `update` (signed-in person only) |
 
 Plan slugs are `free`, `solo`, `equipe`, `empresa`, `escala`; treat them as open strings. `credits.balance()` returns `balance` (plan notes plus loose notes), `planRemaining` and `avulsoBalance`. Buying credits and changing plans happen in the dashboard.
 
@@ -368,6 +414,8 @@ arquivix companies pix-key set <id> --type cnpj --key 12345678000195
 arquivix invoices pix <id>
 arquivix invoices mark-paid <id>
 arquivix email-preferences set --das-mei-reminder off
+arquivix companies payment-reminder set <id> --enabled on --days 3
+arquivix external-invoices list --direction received
 arquivix webhooks deliveries stats --hours 24
 arquivix credits balance
 arquivix credits preview --units 10
