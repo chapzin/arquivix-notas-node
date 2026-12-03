@@ -2318,14 +2318,20 @@ export interface ResolveOperation {
 }
 
 export interface RevenueSummary {
+	/** MEI only: the previous year went above its own limit, so the company may no longer be MEI in this year (art. 18-A, §7º, III or IV), in Portuguese. Quiet for an excess up to 20% when the limit rose between the two years (open question, see docs/fiscal/mei-limite-transicao.md). */
+	aviso_ano_anterior: string | null;
 	company_id: string;
+	/** MEI above the limit: up to 20% over it or more (LC 123/2006, art. 18-A, §7º). Null when not above the limit or not MEI. */
+	excesso: "ate_20" | "acima_20" | null | null;
+	/** What the excess means for the MEI, in Portuguese, with the provision: up to 20%, out of the MEI on 1 January of the next year; more than 20%, retroactively to 1 January (§7º, III) or to the start of activity in the opening year (§7º, IV). */
+	excesso_efeito: string | null;
 	/** atencao from 80% of the limit, passou above it. Null without a limit. */
 	faixa: "ok" | "atencao" | "passou" | null | null;
 	/** Authorized NFS-e of the year by competence date, in reais. Cancelled notes stay out; a replaced note counts once (its substitute). */
 	faturado_ano: number;
 	/** The rule used, with the 20% tolerance, in Portuguese. */
 	limite_regra: string;
-	/** Limit of the regime for the year, in reais. MEI: R$ 81.000,00 up to 2026, R$ 110.000,00 in 2027 and R$ 140.000,00 from 2028; in the opening year, the monthly share times the months since the opening month. Simples Nacional: R$ 4.800.000,00 as a reference. Null for Lucro Presumido, Lucro Real or an unknown regime. */
+	/** Limit of the regime for the year, in reais. MEI: R$ 81.000,00 up to 2026, R$ 110.000,00 in 2027 and R$ 140.000,00 from 2028 (LC 238/2026, conditioned on the annual budget law, art. 3º); in the opening year, the monthly share times the months since the opening month. Simples Nacional: R$ 4.800.000,00 as a reference. Null for Lucro Presumido, Lucro Real or an unknown regime. */
 	limite_vigente: number | null;
 	/** faturado_ano / limite_vigente, in percent. */
 	percentual_usado: number | null;

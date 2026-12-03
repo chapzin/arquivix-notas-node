@@ -90,6 +90,8 @@ export function registerCompanies(program: Command): void {
 			process.stdout.write(
 				`${s.year} · ${s.regime ?? "regime unknown"}\nfaturado: ${s.faturado_ano.toFixed(2)} · limite: ${limit} · usado: ${used} · faixa: ${s.faixa ?? "-"}\n${s.limite_regra}\n`,
 			);
+			for (const line of [s.excesso_efeito, s.aviso_ano_anterior])
+				if (line) process.stdout.write(`${line}\n`);
 		});
 
 	commonOptions(companies.command("remove").description("Delete a company"))

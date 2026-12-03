@@ -295,6 +295,9 @@ describe("cli companies revenue-summary", () => {
 					percentual_usado: 86.42,
 					projecao_ano: 76000,
 					faixa: "atencao",
+					excesso: null,
+					excesso_efeito: null,
+					aviso_ano_anterior: "Em 2025 o faturamento passou do limite do MEI.",
 					top_clientes: [],
 					top_servicos: [],
 				},
@@ -309,5 +312,7 @@ describe("cli companies revenue-summary", () => {
 		expect(out).toContain("2026 · MEI");
 		expect(out).toContain("limite: 81000.00");
 		expect(out).toContain("faixa: atencao");
+		expect(out).toContain("Em 2025 o faturamento passou do limite do MEI.");
+		expect(out).not.toContain("null");
 	});
 });

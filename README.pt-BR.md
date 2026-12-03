@@ -33,6 +33,7 @@ Todo método devolve `{ data }` ou `{ error }`; erro de API, rede ou tempo esgot
 const { data: resumo } = await arquivix.companies.revenueSummary(empresaId, { year: 2026 });
 // resumo.faturado_ano, resumo.limite_vigente, resumo.percentual_usado,
 // resumo.faixa ("ok" | "atencao" | "passou" | null), resumo.por_mes (12 meses)
+// resumo.excesso ("ate_20" | "acima_20" | null), resumo.excesso_efeito, resumo.aviso_ano_anterior (MEI acima do limite; os três nulos fora do MEI)
 ```
 
 Soma as NFS-e autorizadas do ano pela data de competência. Sem `year`, usa o ano corrente.

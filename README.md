@@ -199,6 +199,7 @@ if (!error) writeFileSync("nfse.pdf", pdf.buffer); // also pdf.mimeType and pdf.
 const { data: summary } = await arquivix.companies.revenueSummary(company.id, { year: 2026 });
 // summary.faturado_ano, summary.limite_vigente, summary.percentual_usado,
 // summary.faixa ("ok" | "atencao" | "passou" | null), summary.por_mes (12 months)
+// summary.excesso ("ate_20" | "acima_20" | null), summary.excesso_efeito, summary.aviso_ano_anterior (MEI above the limit; all three null outside the MEI)
 ```
 
 Authorized NFS-e of the year by competence date. Without `year`, the current year.

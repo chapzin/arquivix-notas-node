@@ -423,8 +423,8 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 };
 
 describe("contract coverage", () => {
-	it("targets the contract 0.4.0 with 138 operations", () => {
-		expect(spec.info.version).toBe("0.4.0");
+	it("targets the contract 0.5.0 with 138 operations", () => {
+		expect(spec.info.version).toBe("0.5.0");
 		expect(operations).toHaveLength(138);
 	});
 
