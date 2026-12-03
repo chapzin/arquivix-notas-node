@@ -222,6 +222,48 @@ export function registerInvoices(program: Command): void {
 			process.stdout.write(`${JSON.stringify(result.data, null, 2)}\n`);
 		});
 
+	commonOptions(
+		invoices
+			.command("pix")
+			.description("Static Pix (copia e cola) of the net amount of an authorized invoice"),
+	)
+		.argument("<id>")
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions;
+			const client = buildClient(opts);
+			const result = await client.invoices.pix(id);
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			const pix = result.data;
+			if (!pix.copiaECola) {
+				process.stdout.write("Nothing to pay on this invoice.\n");
+				return;
+			}
+			process.stdout.write(`${pix.amount?.toFixed(2) ?? "-"}\n${pix.copiaECola}\n`);
+		});
+
+	for (const [name, description, paid] of [
+		["mark-paid", "Mark an invoice as paid (you confirmed the payment yourself)", true],
+		["unmark-paid", "Undo mark-paid", false],
+	] as const) {
+		commonOptions(invoices.command(name).description(description))
+			.argument("<id>")
+			.action(async function (this: Command, id: string) {
+				const opts = this.opts() as CliOptions;
+				const client = buildClient(opts);
+				const result = paid
+					? await client.invoices.markPaid(id)
+					: await client.invoices.unmarkPaid(id);
+				if (result.error) fail(result.error, Boolean(opts.json));
+				if (opts.json) return printJson(result.data);
+				process.stdout.write(
+					result.data.paidAt
+						? `Invoice ${id} marked paid at ${result.data.paidAt}.\n`
+						: `Invoice ${id} is no longer marked paid.\n`,
+				);
+			});
+	}
+
 	commonOptions(invoices.command("overview").description("Counts and daily activity"))
 		.option("--period <period>", "7d or 30d", "7d")
 		.action(async function (this: Command) {

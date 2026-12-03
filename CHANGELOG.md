@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- CLI: `companies pix-key get|set|remove`, `invoices pix`, `invoices mark-paid|unmark-paid` and `email-preferences get|set --das-mei-reminder on|off`.
+
 ### Docs
 
 - README: "AI agents (MCP)" section with the one-line connection for Claude Code and Cursor, a sample prompt and the link to the prompt recipes.

@@ -1,9 +1,21 @@
 import type { Command } from "commander";
 import type { Company } from "../../types/company";
+import type { PixKey, PixKeySetParams } from "../../types/receivables";
 import { buildClient } from "../config";
 import { type CliOptions, commonOptions } from "../options";
-import { fail, printJson, printPage } from "../output";
+import { fail, failFatal, printJson, printPage } from "../output";
 import { readPayload } from "../payload";
+
+const PIX_KEY_TYPES = ["cpf", "cnpj", "email", "phone", "random"] as const;
+
+function printPixKey(key: PixKey | null): void {
+	if (!key) {
+		process.stdout.write("No Pix key.\n");
+		return;
+	}
+	process.stdout.write(`${key.type}: ${key.key}\n`);
+	if (key.warning) process.stdout.write(`${key.warning}\n`);
+}
 
 function toRow(company: Company): Record<string, unknown> {
 	return {
@@ -92,6 +104,59 @@ export function registerCompanies(program: Command): void {
 			);
 			for (const line of [s.excesso_efeito, s.aviso_ano_anterior])
 				if (line) process.stdout.write(`${line}\n`);
+		});
+
+	const pixKey = companies
+		.command("pix-key")
+		.description("Pix key the customer pays to (static Pix, no automatic reconciliation)");
+
+	commonOptions(pixKey.command("get").description("Show the Pix key of a company"))
+		.argument("<id>", "Company id")
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions;
+			const client = buildClient(opts);
+			const result = await client.companies.getPixKey(id);
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			printPixKey(result.data);
+		});
+
+	commonOptions(pixKey.command("set").description("Save or replace the Pix key of a company"))
+		.argument("<id>", "Company id")
+		.requiredOption("--type <type>", `Key type: ${PIX_KEY_TYPES.join(", ")}`)
+		.requiredOption("--key <key>", "The Pix key")
+		.option(
+			"--declared-by-owner",
+			"The key belongs to the owner even though it is not the company CPF/CNPJ",
+		)
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions & {
+				type: string;
+				key: string;
+				declaredByOwner?: boolean;
+			};
+			if (!(PIX_KEY_TYPES as readonly string[]).includes(opts.type))
+				failFatal(`--type must be one of: ${PIX_KEY_TYPES.join(", ")}`);
+			const client = buildClient(opts);
+			const result = await client.companies.setPixKey(id, {
+				type: opts.type as PixKeySetParams["type"],
+				key: opts.key,
+				...(opts.declaredByOwner ? { declaredByOwner: true } : {}),
+			});
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			printPixKey(result.data);
+		});
+
+	commonOptions(pixKey.command("remove").description("Remove the Pix key of a company"))
+		.argument("<id>", "Company id")
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions;
+			const client = buildClient(opts);
+			const result = await client.companies.deletePixKey(id);
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			process.stdout.write("Pix key removed.\n");
 		});
 
 	commonOptions(companies.command("remove").description("Delete a company"))

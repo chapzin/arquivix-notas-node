@@ -235,11 +235,15 @@ const { data: pix } = await arquivix.invoices.pix(invoiceId); // pix.copiaECola,
 await arquivix.invoices.markPaid(invoiceId); // paidAt; unmarkPaid undoes it
 ```
 
+CLI: `arquivix companies pix-key get|set|remove <id>` (`set --type cnpj --key 12345678000195`), `arquivix invoices pix <id>`, `arquivix invoices mark-paid|unmark-paid <id>`.
+
 ### E-mail preferences
 
 ```ts
 await arquivix.emailPreferences.update({ dasMeiReminder: false });
 ```
+
+CLI: `arquivix email-preferences get` and `arquivix email-preferences set --das-mei-reminder off`.
 
 ### Cancel an invoice
 
@@ -360,6 +364,10 @@ arquivix invoices create --file nota.json --idempotency-key order-1 --email
 arquivix invoices batch --file lote.json   # { "invoices": [ ...up to 50 ] }
 arquivix invoices pdf <id> -o nota.pdf
 arquivix invoices cancel <id> --reason issue_error --description "Wrong amount on the invoice"
+arquivix companies pix-key set <id> --type cnpj --key 12345678000195
+arquivix invoices pix <id>
+arquivix invoices mark-paid <id>
+arquivix email-preferences set --das-mei-reminder off
 arquivix webhooks deliveries stats --hours 24
 arquivix credits balance
 arquivix credits preview --units 10

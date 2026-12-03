@@ -70,8 +70,12 @@ const { data: pix } = await arquivix.invoices.pix(notaId); // pix.copiaECola, pi
 await arquivix.invoices.markPaid(notaId); // paidAt; unmarkPaid undoes it
 ```
 
+No CLI: `arquivix companies pix-key get|set|remove <id>` (`set --type cnpj --key 12345678000195`), `arquivix invoices pix <id>` e `arquivix invoices mark-paid|unmark-paid <id>`.
+
 ## Preferências de e-mail
 
 ```ts
 await arquivix.emailPreferences.update({ dasMeiReminder: false });
 ```
+
+No CLI: `arquivix email-preferences get` e `arquivix email-preferences set --das-mei-reminder off`.

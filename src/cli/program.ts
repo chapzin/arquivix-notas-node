@@ -7,6 +7,7 @@ import { registerCnpj } from "./commands/cnpj";
 import { registerCompanies } from "./commands/companies";
 import { registerCredits } from "./commands/credits";
 import { registerCustomers } from "./commands/customers";
+import { registerEmailPreferences } from "./commands/email-preferences";
 import { registerHealth } from "./commands/health";
 import { registerImports } from "./commands/imports";
 import { registerInvoices } from "./commands/invoices";
@@ -88,6 +89,7 @@ export function createProgram(): Command {
 	registerSchedules(program);
 	registerImports(program);
 	registerAccountantPackage(program);
+	registerEmailPreferences(program);
 
 	return program;
 }
