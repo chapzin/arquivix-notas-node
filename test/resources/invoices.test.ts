@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Arquivix } from "../../src/client";
+import type { ExplainedError } from "../../src/index";
 import { API_KEY, BASE_URL, jsonResponse } from "../helpers";
 
 const invoice = {
@@ -143,6 +144,25 @@ describe("invoices", () => {
 		const res = await arquivix.invoices.get(invoice.id);
 		expect(res.data?.id).toBe(invoice.id);
 		expect(seen[0]).toBe(`http://localhost:4000/v1/invoices/${invoice.id}`);
+	});
+
+	it("get returns the explained error with the screen and where to fix it", async () => {
+		const explainedError: ExplainedError = {
+			codigo: "E0014",
+			mensagem_leiga: "Esse número de nota já tinha sido usado no portal do governo.",
+			campo: "numeracao",
+			tela: "empresa.numeracao",
+			onde_corrigir: "Na página da empresa, em Numeração das notas.",
+			acao: "corrigir_campo",
+			reconhecido: true,
+			mensagem_original: "[E0014] DPS já utilizada",
+		};
+		const arquivix = client(async () =>
+			jsonResponse({ data: { ...invoice, status: "rejected", explainedError } }),
+		);
+		const res = await arquivix.invoices.get(invoice.id);
+		expect(res.data?.explainedError?.tela).toBe("empresa.numeracao");
+		expect(res.data?.explainedError?.onde_corrigir).toContain("Numeração");
 	});
 
 	it("events returns a cursor-paginated list", async () => {

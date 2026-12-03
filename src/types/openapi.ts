@@ -35,7 +35,7 @@ export interface AccountantSettingsUpdate {
 }
 
 export interface ApiError {
-	/** Stable machine-readable code: branch on it, not on `message`. Codes start with `ERROR_` and the list can grow, so treat an unknown code as its HTTP status. A few feature codes have no prefix (`CNPJ_INVALID`, `CHECKOUT_INVALID`, `PACKAGE_TOO_LARGE`, ...); they are described on the operation. */
+	/** Stable machine-readable code: branch on it, not on `message`. Codes start with `ERROR_` and the list can grow, so treat an unknown code as its HTTP status. Feature codes carry the prefix too (`ERROR_CNPJ_INVALID`, `ERROR_CHECKOUT_INVALID`, `ERROR_PACKAGE_TOO_LARGE`, ...), and so does each `details[].code`; they are described on the operation. */
 	code: string;
 	/** Extra data. For `ERROR_VALIDATION`: a list of `{ field, code, message }`. For `ERROR_EXTERNAL_ID_AMBIGUOUS`: a list of `{ id, type, status, createdAt }`, one per note. */
 	details?:
@@ -233,7 +233,7 @@ export interface CancelInvoice {
 }
 
 export interface CancelNfe {
-	/** Why the NF-e is cancelled: 15 to 255 characters (`JUSTIFICATION_LENGTH`). Printable Latin-1 only. */
+	/** Why the NF-e is cancelled: 15 to 255 characters (`ERROR_JUSTIFICATION_LENGTH`). Printable Latin-1 only. */
 	justification: string;
 }
 
@@ -338,7 +338,7 @@ export interface Company {
 	status: "pending_setup" | "ready" | "blocked";
 	/** CNPJ, digits only. */
 	taxId: string;
-	taxRegime: "MEI" | "Simples Nacional" | "Lucro Presumido" | "Lucro Real" | null | null;
+	taxRegime: "MEI" | "Simples Nacional" | "Lucro Presumido" | "Lucro Real" | null;
 	tenantId: string;
 	tradeName?: string | null;
 	updatedAt: string;
@@ -372,7 +372,7 @@ export interface CorrectCte {
 }
 
 export interface CorrectNfe {
-	/** The correction to consider: 15 to 1000 characters (`CORRECTION_LENGTH`). It cannot change values, taxes, the parties or the dates. */
+	/** The correction to consider: 15 to 1000 characters (`ERROR_CORRECTION_LENGTH`). It cannot change values, taxes, the parties or the dates. */
 	correction: string;
 }
 
@@ -453,7 +453,7 @@ export interface CreateServiceFavorite {
 	/** Product: your own product code. */
 	code?: string;
 	/** Product: CSOSN. Leave out to follow the company. */
-	csosn?: "102" | "101" | "400" | "500" | null | null;
+	csosn?: "102" | "101" | "400" | "500" | null;
 	/** Service description, or the product name (up to 120 characters). */
 	description: string;
 	/** Product: barcode, 8 to 14 digits. */
@@ -483,7 +483,7 @@ export interface CreateServiceTaxProfile {
 	effectiveUntil?: string | null;
 	incidenceMunicipalityCode?: string | null;
 	issRate?: string | null;
-	issTaxation?: "NORMAL" | "FIXED" | "EXEMPT" | null | null;
+	issTaxation?: "NORMAL" | "FIXED" | "EXEMPT" | null;
 	issWithholdingDefault?: boolean;
 	municipalServiceCode?: string | null;
 	name: string;
@@ -491,7 +491,7 @@ export interface CreateServiceTaxProfile {
 	operationIndicator?: string | null;
 	operationNature?: "SERVICE" | "GOODS" | "MIXED" | "PARTNER_SALON";
 	/** Lucro Real revenue that stays cumulative (Lei 10.833/2003, art. 10): CUMULATIVE overrides the company profile for this service. Omitted or null follows the company. */
-	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null | null;
+	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null;
 	regimeApplicability?: Array<
 		"MEI" | "SIMPLES_NACIONAL" | "LUCRO_PRESUMIDO" | "LUCRO_REAL" | "OUTRO_REGIME" | "UNKNOWN"
 	>;
@@ -618,7 +618,7 @@ export interface Cte {
 	error: {
 		code: string;
 		message: string | null;
-		type: "validation" | "configuration" | "communication" | null | null;
+		type: "validation" | "configuration" | "communication" | null;
 	} | null;
 	externalId: string | null;
 	id: string;
@@ -748,7 +748,7 @@ export interface CteParty {
 export interface CteReadiness {
 	checkedAt: string;
 	/** The `indCredCTe` of the CCC for the IE, as read. */
-	credential: "yes" | "no" | "unknown" | null | null;
+	credential: "yes" | "no" | "unknown" | null;
 	message: string;
 	status:
 		| "ready"
@@ -773,12 +773,12 @@ export interface CteRequest {
 	/** Keys (44 digits) of the NF-e carried */
 	nfeKeys: Array<string>;
 	observations?: string | null;
-	receiver?: CteParty | null | null;
+	receiver?: CteParty | null;
 	recipient: CteParty;
 	/** RNTRC of the carrier (8 digits or ISENTO) */
 	rntrc: string;
 	sender: CteParty;
-	shipper?: CteParty | null | null;
+	shipper?: CteParty | null;
 	/** Where the service starts */
 	start: CteCity;
 	taker: CteTaker;
@@ -881,7 +881,12 @@ export interface EmitImport {
 }
 
 export interface ExplainedError {
-	acao: "corrigir_campo" | "tentar_depois" | "falar_com_contador" | "cadastrar_na_prefeitura";
+	acao:
+		| "corrigir_campo"
+		| "tentar_depois"
+		| "falar_com_contador"
+		| "cadastrar_na_prefeitura"
+		| "falar_com_suporte";
 	/** The field to fix, such as `tomador.cpf` */
 	campo: string | null;
 	/** Sefin rule (E0206) or Arquivix Notas code */
@@ -889,8 +894,19 @@ export interface ExplainedError {
 	/** What happened and what to do, in plain Portuguese */
 	mensagem_leiga: string;
 	mensagem_original: string | null;
+	/** Where to fix it, in plain Portuguese */
+	onde_corrigir: string | null;
 	/** False for a code we do not know yet: the text then asks to show the original message to the accountant */
 	reconhecido: boolean;
+	/** The panel screen where the field is fixed: the note form (copy the rejected note) or the company page */
+	tela:
+		| "nota.cliente"
+		| "nota.servico"
+		| "nota.data"
+		| "empresa"
+		| "empresa.numeracao"
+		| "empresa.certificado"
+		| null;
 }
 
 export interface ExternalInvoice {
@@ -930,15 +946,15 @@ export interface FiscalProfile {
 	ibsCbsRegularOption: boolean;
 	id: string;
 	/** Lucro Presumido/Real only. Null means the default: CUMULATIVE for Lucro Presumido, NON_CUMULATIVE for Lucro Real. */
-	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null | null;
+	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null;
 	reviewedAt: string | null;
 	reviewedBy: string | null;
 	reviewStatus: "unreviewed" | "approved" | "rejected";
 	simpleNational: boolean;
-	simplesApuracao?: "SN" | "ISS_MUNICIPAL" | "REGULAR" | null | null;
+	simplesApuracao?: "SN" | "ISS_MUNICIPAL" | "REGULAR" | null;
 	simplesIssRate: string | null;
 	source: string;
-	specialTaxRegime: "0" | "1" | "2" | "3" | "4" | "5" | "6" | null | null;
+	specialTaxRegime: "0" | "1" | "2" | "3" | "4" | "5" | "6" | null;
 	taxRegime:
 		| "MEI"
 		| "SIMPLES_NACIONAL"
@@ -1214,7 +1230,7 @@ export interface Invoice {
 	/** Justification given when the cancellation was requested */
 	cancellationDescription?: string | null;
 	/** Reason given when the cancellation was requested */
-	cancellationReason?: "issue_error" | "service_not_provided" | "other" | null | null;
+	cancellationReason?: "issue_error" | "service_not_provided" | "other" | null;
 	/** Set when the cancellation was requested while the invoice was being issued (processing); it is cancelled at the Sefin as soon as it is authorized */
 	cancellationRequestedAt?: string | null;
 	/** When the invoice reached cancelled */
@@ -1224,7 +1240,7 @@ export interface Invoice {
 	createdAt: string;
 	currency: string;
 	/** Null for anonymous consumer invoices (tomador omitted from the DPS). */
-	customerSnapshot: CustomerSnapshot | null | null;
+	customerSnapshot: CustomerSnapshot | null;
 	/** Deduction from the ISS tax base declared by the issuer. */
 	deduction?: number;
 	/** Unconditional discount applied to the amount. */
@@ -1241,11 +1257,11 @@ export interface Invoice {
 		send?: boolean;
 	};
 	/** Null when no e-mail was requested yet. */
-	emailStatus: "queued" | "sent" | "failed" | null | null;
+	emailStatus: "queued" | "sent" | "failed" | null;
 	/** Environment the invoice was issued in. */
 	environment: "test" | "live";
 	/** The last error in plain Portuguese, with the field to fix and the action (NFS-e). Null when the invoice has no error. */
-	explainedError?: ExplainedError | null | null;
+	explainedError?: ExplainedError | null;
 	/** Your own reference, sent as `externalId` on creation. */
 	externalId: string | null;
 	fiscalProvider: string;
@@ -1255,7 +1271,7 @@ export interface Invoice {
 	idempotencyKey: string | null;
 	issuedAt: string | null;
 	lastEmailSentAt: string | null;
-	lastEmailStatus: "queued" | "sent" | "failed" | null | null;
+	lastEmailStatus: "queued" | "sent" | "failed" | null;
 	/** Rejection or failure code of the last attempt: an `E`-prefixed Sefin rule (E0014) or one of Arquivix Notas (DPS_NUMBER_ALREADY_USED, DPS_NUMBER_BELOW_CURRENT, ...). */
 	lastErrorCode: string | null;
 	lastErrorMessage: string | null;
@@ -1265,7 +1281,7 @@ export interface Invoice {
 	/** When the issuer marked the note as paid. Set by hand (POST /v1/invoices/{id}/paid); there is no automatic reconciliation of the Pix */
 	paidAt?: string | null;
 	/** What the national portal reported after authorization (customer rejected the invoice, or the portal blocked it). */
-	portalFlag?: "taker_rejected" | "blocked" | null | null;
+	portalFlag?: "taker_rejected" | "blocked" | null;
 	scheduledFor?: string | null;
 	serviceSnapshot: ServiceSnapshot;
 	/** Single lifecycle view derived from the other fields: `completed` means authorized, documents ready and the requested e-mail resolved. */
@@ -1354,10 +1370,10 @@ export interface InvoiceBatchResult {
 }
 
 export interface InvoiceCalculation {
-	applicability: Applicability | null | null;
-	blocking: Blocking | null | null;
-	calculation: CalculationMetadata | null | null;
-	classification: Classification | null | null;
+	applicability: Applicability | null;
+	blocking: Blocking | null;
+	calculation: CalculationMetadata | null;
+	classification: Classification | null;
 	collectionWaived: boolean | null;
 	competenceDate: string;
 	disclaimer: string;
@@ -1375,7 +1391,6 @@ export interface InvoiceCalculation {
 		| "LUCRO_REAL"
 		| "OUTRO_REGIME"
 		| "UNKNOWN"
-		| null
 		| null;
 	trace: Array<CalculationTrace>;
 	warnings: Array<FiscalWarning>;
@@ -1416,7 +1431,7 @@ export interface InvoiceEvent {
 	portalEvent: string | null;
 	portalNsu: string | null;
 	reason: string | null;
-	source: "portal" | null | null;
+	source: "portal" | null;
 	/** An invoice status. */
 	toStatus: string;
 }
@@ -1609,7 +1624,7 @@ export interface Nfe {
 	documentsStatus: "pending" | "ready";
 	emailSentAt: string | null;
 	/** The e-mail with the XML and the DANFE to the recipient. */
-	emailStatus: "queued" | "sent" | "failed" | null | null;
+	emailStatus: "queued" | "sent" | "failed" | null;
 	/** NF-e only: the `tpEmis` of the current key. `1` normal, `6` issued through the SVC-AN and `7` through the SVC-RS (the SEFAZ Virtual de Contingência, used when the SEFAZ of the state is out). Absent on a NFC-e. */
 	emissionType?: number;
 	environment: "test" | "live";
@@ -1623,7 +1638,7 @@ export interface Nfe {
 	items: Array<{
 		[key: string]: unknown;
 	}>;
-	lastError: NfeError | null | null;
+	lastError: NfeError | null;
 	model: 55 | 65;
 	natOp: string;
 	/** When Arquivix Notas looks at the SEFAZ again, if it does. */
@@ -1777,7 +1792,7 @@ export interface NfeInutilization {
 export type NfeInvoiceRequest = NfeRequest & {
 	/** Only with `options.type` `SCHEDULE` or `RECURRING`: the day of the first run, from tomorrow on. */
 	competenceDate?: string;
-	/** Only to schedule: `type` `SCHEDULE` (once) or `RECURRING` (needs `recurrence.frequency`). Same rules as the NFS-e. A NFC-e cannot be scheduled (`422 INVOICE_OPERATION_NOT_SUPPORTED`). */
+	/** Only to schedule: `type` `SCHEDULE` (once) or `RECURRING` (needs `recurrence.frequency`). Same rules as the NFS-e. A NFC-e cannot be scheduled (`422 ERROR_INVOICE_OPERATION_NOT_SUPPORTED`). */
 	options?: {
 		recurrence?: {
 			endsOn?: string;
@@ -1993,7 +2008,7 @@ export interface NfeRequest {
 	externalId?: string;
 	/** 1 normal, 4 return of goods (devolução). A return needs `references` and the payment `tPag` 90 (sem pagamento). */
 	finNfe?: 1 | 4;
-	/** Presence of the buyer: 0 does not apply, 1 in person, 5 in person outside the store. 2, 3, 4 and 9 need the intermediary indicator (NT 2020.006), not supported yet: answered with `NFE_IND_PRES_NOT_SUPPORTED`. */
+	/** Presence of the buyer: 0 does not apply, 1 in person, 5 in person outside the store. 2, 3, 4 and 9 need the intermediary indicator (NT 2020.006), not supported yet: answered with `ERROR_NFE_IND_PRES_NOT_SUPPORTED`. */
 	indPres?: 0 | 1 | 2 | 3 | 4 | 5 | 9;
 	items: Array<NfeItem>;
 	/** Defaults to the one of the company. */
@@ -2015,7 +2030,7 @@ export interface NfeRequest {
 export interface NfeSettings {
 	companyId: string;
 	/** 1 Simples Nacional, 3 Regime Normal (Lucro Presumido or Lucro Real), 4 MEI. */
-	crt: 1 | 3 | 4 | null | null;
+	crt: 1 | 3 | 4 | null;
 	defaultCofinsCst: string;
 	defaultCsosn: "102" | "101" | "400" | "500";
 	defaultNatOp: string;
@@ -2040,7 +2055,7 @@ export interface NfeSettings {
 	/** Credit rate of the Simples Nacional (percent); required to issue with CSOSN 101. */
 	pCredSN: number | null;
 	/** Can the company issue NF-e/NFC-e? Live with `?check=sefaz`; otherwise the last conclusive answer kept, or `null` when never checked. */
-	readiness: NfeReadiness | null | null;
+	readiness: NfeReadiness | null;
 	/** Set only by `PUT`: the SEFAZ cadastro says the IE just saved will be refused. A warning, never a block. */
 	registrationWarning: string | null;
 	stateRegistration: string | null;
@@ -2429,11 +2444,11 @@ export interface RevenueSummary {
 	aviso_ano_anterior: string | null;
 	company_id: string;
 	/** MEI above the limit: up to 20% over it or more (LC 123/2006, art. 18-A, §7º). Null when not above the limit or not MEI. */
-	excesso: "ate_20" | "acima_20" | null | null;
+	excesso: "ate_20" | "acima_20" | null;
 	/** What the excess means for the MEI, in Portuguese, with the provision: up to 20%, out of the MEI on 1 January of the next year; more than 20%, retroactively to 1 January (§7º, III) or to the start of activity in the opening year (§7º, IV). */
 	excesso_efeito: string | null;
 	/** atencao from 80% of the limit, passou above it. Null without a limit. */
-	faixa: "ok" | "atencao" | "passou" | null | null;
+	faixa: "ok" | "atencao" | "passou" | null;
 	/** Authorized NFS-e of the year by competence date, of the origin asked, in reais. Cancelled notes stay out; a replaced note counts once (its substitute). */
 	faturado_ano: number;
 	/** Year total of each origin, whatever `origem` is. */
@@ -2441,19 +2456,21 @@ export interface RevenueSummary {
 		arquivix: number;
 		externa: number;
 	};
+	/** The limit fields (percentual_usado, projecao_ano, faixa, excesso, excesso_efeito, aviso_ano_anterior) count only production (`live`) notes. In the test environment they come from the production company of the same tenant with the same CNPJ, or count 0 when there is none; faturado_ano, por_mes, faturado_por_origem and the tops stay in the environment of the request. */
+	limite_base: "producao";
 	/** The rule used, with the 20% tolerance, in Portuguese. */
 	limite_regra: string;
 	/** Limit of the regime for the year, in reais. MEI: R$ 81.000,00 up to 2026, R$ 110.000,00 in 2027 and R$ 140.000,00 from 2028 (LC 238/2026, conditioned on the annual budget law, art. 3º); in the opening year, the monthly share times the months since the opening month. Simples Nacional: R$ 4.800.000,00 as a reference. Null for Lucro Presumido, Lucro Real or an unknown regime. */
 	limite_vigente: number | null;
 	/** Origin asked: `arquivix`, NFS-e issued here; `externa`, NFS-e the company issued elsewhere, imported from the national portal; `todas`, both. */
 	origem: "todas" | "arquivix" | "externa";
-	/** Revenue of both origins / limite_vigente, in percent. The limit fields (percentual_usado, projecao_ano, faixa, excesso) always add both origins. */
+	/** Revenue of both origins / limite_vigente, in percent. The limit fields (percentual_usado, projecao_ano, faixa, excesso) always add both origins, and only production notes (see limite_base). */
 	percentual_usado: number | null;
 	/** 12 totals in reais of the origin asked, January first. */
 	por_mes: Array<number>;
 	/** Current year: average of the closed months times the active months of the year (null in the first month). Past years: faturado_ano. */
 	projecao_ano: number | null;
-	regime: "MEI" | "Simples Nacional" | "Lucro Presumido" | "Lucro Real" | null | null;
+	regime: "MEI" | "Simples Nacional" | "Lucro Presumido" | "Lucro Real" | null;
 	top_clientes: Array<{
 		nome: string;
 		total: number;
@@ -2494,11 +2511,11 @@ export interface SaleService {
 }
 
 export interface SavedCustomer {
-	address: CustomerAddress | null | null;
+	address: CustomerAddress | null;
 	createdAt: string;
 	email: string | null;
 	/** 1 contributor, 2 exempt, 9 non-contributor. */
-	indIeDest: 1 | 2 | 9 | null | null;
+	indIeDest: 1 | 2 | 9 | null;
 	lastUsedAt: string;
 	name: string;
 	stateRegistration: string | null;
@@ -2514,7 +2531,7 @@ export interface Schedule {
 	company_id: string;
 	created_at: string;
 	ends_on: string | null;
-	frequency: "WEEKLY" | "BIWEEKLY" | "MONTHLY" | null | null;
+	frequency: "WEEKLY" | "BIWEEKLY" | "MONTHLY" | null;
 	id: string;
 	/** The invoice body each run issues. */
 	invoice: {
@@ -2523,7 +2540,7 @@ export interface Schedule {
 	kind: "once" | "recurring";
 	last_run_on: string | null;
 	next_run_on: string | null;
-	pause_reason: "customer" | "failures" | null | null;
+	pause_reason: "customer" | "failures" | null;
 	status: "active" | "paused" | "completed" | "cancelled";
 	/** What each run issues: an NFS-e or an NF-e. */
 	type: "nfse" | "nfe";
@@ -2576,7 +2593,7 @@ export interface ServiceFavorite {
 	code: string | null;
 	companyId: string;
 	createdAt: string;
-	csosn: "102" | "101" | "400" | "500" | null | null;
+	csosn: "102" | "101" | "400" | "500" | null;
 	description: string;
 	gtin: string | null;
 	id: string;
@@ -2635,7 +2652,7 @@ export interface ServiceTaxProfile {
 	id: string;
 	incidenceMunicipalityCode: string | null;
 	issRate: string | null;
-	issTaxation: "NORMAL" | "FIXED" | "EXEMPT" | null | null;
+	issTaxation: "NORMAL" | "FIXED" | "EXEMPT" | null;
 	issWithholdingDefault: boolean;
 	municipalServiceCode: string | null;
 	name: string;
@@ -2643,7 +2660,7 @@ export interface ServiceTaxProfile {
 	operationIndicator: string | null;
 	operationNature: "SERVICE" | "GOODS" | "MIXED" | "PARTNER_SALON";
 	/** Overrides the company PIS/COFINS regime for this service (Lucro Real revenue that stays cumulative). Null follows the company. */
-	pisCofinsRegime: "CUMULATIVE" | "NON_CUMULATIVE" | null | null;
+	pisCofinsRegime: "CUMULATIVE" | "NON_CUMULATIVE" | null;
 	regimeApplicability: Array<
 		"MEI" | "SIMPLES_NACIONAL" | "LUCRO_PRESUMIDO" | "LUCRO_REAL" | "OUTRO_REGIME" | "UNKNOWN"
 	>;
@@ -2703,7 +2720,7 @@ export interface UpdateAccountantPackage {
 }
 
 export interface UpdateCompany {
-	address?: CompanyAddress | null | null;
+	address?: CompanyAddress | null;
 	/** Default cTribNac. Null removes the default; omission preserves it. */
 	defaultServiceCode?: string | null;
 	legalName?: string;
@@ -2747,7 +2764,7 @@ export interface UpdateCompanyNfeSettings {
 	nfceDefaultSeries?: number;
 	/** Rate of the credit allowed by the Simples Nacional (`pCredSN`), in percent, up to 4 decimals. Required to issue with CSOSN 101 (the value of the credit, `vCredICMSSN`, is the value of the item times this rate). Left out, the saved value stays; `null` clears it. */
 	pCredSN?: number | null;
-	/** State registration (IE) of the company, digits (dots and dashes are accepted). Validated for the state of the company; `ISENTO` is not valid for an issuer. Leave it out to use the IE the SEFAZ has for the CNPJ (when there is exactly one enabled; else 422 `STATE_REGISTRATION_REQUIRED`). */
+	/** State registration (IE) of the company, digits (dots and dashes are accepted). Validated for the state of the company; `ISENTO` is not valid for an issuer. Leave it out to use the IE the SEFAZ has for the CNPJ (when there is exactly one enabled; else 422 `ERROR_STATE_REGISTRATION_REQUIRED`). */
 	stateRegistration?: string;
 }
 
@@ -2759,11 +2776,11 @@ export interface UpdateCredentials {
 
 export interface UpdateCustomer {
 	/** Address used to fill the NF-e recipient. Send null to remove. */
-	address?: CustomerAddress | null | null;
+	address?: CustomerAddress | null;
 	/** Send null to remove the saved email. */
 	email?: string | null;
 	/** 1 contributor, 2 exempt, 9 non-contributor. Send null to remove. */
-	indIeDest?: 1 | 2 | 9 | null | null;
+	indIeDest?: 1 | 2 | 9 | null;
 	name?: string;
 	/** State registration (IE). Send null to remove. */
 	stateRegistration?: string | null;
@@ -2805,7 +2822,7 @@ export interface UpdateServiceTaxProfile {
 	effectiveUntil?: string | null;
 	incidenceMunicipalityCode?: string | null;
 	issRate?: string | null;
-	issTaxation?: "NORMAL" | "FIXED" | "EXEMPT" | null | null;
+	issTaxation?: "NORMAL" | "FIXED" | "EXEMPT" | null;
 	issWithholdingDefault?: boolean;
 	municipalServiceCode?: string | null;
 	name?: string;
@@ -2813,7 +2830,7 @@ export interface UpdateServiceTaxProfile {
 	operationIndicator?: string | null;
 	operationNature?: "SERVICE" | "GOODS" | "MIXED" | "PARTNER_SALON";
 	/** Lucro Real revenue that stays cumulative (Lei 10.833/2003, art. 10): CUMULATIVE overrides the company profile for this service. Omitted or null follows the company. */
-	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null | null;
+	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null;
 	regimeApplicability?: Array<
 		"MEI" | "SIMPLES_NACIONAL" | "LUCRO_PRESUMIDO" | "LUCRO_REAL" | "OUTRO_REGIME" | "UNKNOWN"
 	>;
@@ -2830,12 +2847,12 @@ export interface UpsertFiscalProfile {
 	ibsCbsRegularFrom?: string | null;
 	ibsCbsRegularOption?: boolean;
 	/** Lucro Presumido/Real only. PIS/COFINS regime: CUMULATIVE (0.65% and 3%) or NON_CUMULATIVE (1.65% and 7.6%). Omitted, Lucro Presumido is CUMULATIVE and Lucro Real NON_CUMULATIVE; Lucro Presumido refuses NON_CUMULATIVE. */
-	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null | null;
+	pisCofinsRegime?: "CUMULATIVE" | "NON_CUMULATIVE" | null;
 	simpleNational?: boolean;
 	/** How a ME/EPP apportions federal and municipal taxes (DPS regApTribSN). Only SN (1) is supported; omit it for MEI. ISS_MUNICIPAL and REGULAR (above a sublimit) are refused. */
-	simplesApuracao?: "SN" | null | null;
+	simplesApuracao?: "SN" | null;
 	/** Special tax regime (regEspTrib, RTC v1.01): 0 Nenhum, 1 Ato Cooperado, 2 Estimativa, 3 Microempresa Municipal, 4 Notário ou Registrador, 5 Profissional Autônomo, 6 Sociedade de Profissionais. Null means none. */
-	specialTaxRegime?: "0" | "1" | "2" | "3" | "4" | "5" | "6" | null | null;
+	specialTaxRegime?: "0" | "1" | "2" | "3" | "4" | "5" | "6" | null;
 	/** Tax regime for the new validity period. */
 	taxRegime:
 		| "MEI"
@@ -2852,7 +2869,7 @@ export interface Webhook {
 	active: boolean;
 	createdAt: string;
 	/** Set when an API key created it: it then only gets events of that environment. */
-	environment: "test" | "live" | null | null;
+	environment: "test" | "live" | null;
 	events: Array<WebhookEventType>;
 	id: string;
 	updatedAt: string;

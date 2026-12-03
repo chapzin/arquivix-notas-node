@@ -12,9 +12,12 @@ Follows the public API contract of `spec/openapi.json` (146 operations; `info.ve
 - `companies.revenueSummary` takes `origem` (`todas`, `arquivix`, `externa`); the answer carries `origem` and `faturado_por_origem`.
 - Push notices of a signed-in person: `devices.register|remove` (`POST /devices`, `DELETE /devices/{id}`) and `notificationPreferences.get|update` (`/notification-preferences`). An API key gets `403 ERROR_USER_REQUIRED`.
 - CLI: `companies payment-reminder get|set`, `external-invoices list|get`, `companies pix-key get|set|remove`, `invoices pix`, `invoices mark-paid|unmark-paid` and `email-preferences get|set --das-mei-reminder on|off`.
+- `ExplainedError` (invoice `explainedError`): `tela` (the panel screen where the field is fixed: `nota.cliente`, `nota.servico`, `nota.data`, `empresa`, `empresa.numeracao`, `empresa.certificado` or null) and `onde_corrigir` (where to fix it, in plain Portuguese); `acao` may be `falar_com_suporte`.
+- `RevenueSummary.limite_base` (`producao`): the limit fields count only production (`live`) notes.
 
 ### Docs
 
+- Every error code is documented as the API answers it, with the `ERROR_` prefix, in `details[].code` too (for example `ERROR_DPS_NUMBER_BELOW_CURRENT`, `ERROR_PACKAGE_TOO_LARGE`, `ERROR_NO_PLAN_ASSIGNED`).
 - README: "AI agents (MCP)" section with the one-line connection for Claude Code and Cursor, a sample prompt and the link to the prompt recipes.
 
 ## 0.5.0 (2026-12-03)
@@ -62,7 +65,7 @@ Updates the SDK to the public API contract 0.3.0 (`spec/openapi.json`, 94 operat
 - Plan slugs: `developer`, `growth`, `scale` and `volume` are gone; they are now `free`, `solo`, `equipe`, `empresa`, `escala`.
 - `invoices.create` with `options.type` `SCHEDULE` (and the new `RECURRING`) returns a `Schedule` (snake_case), not an `Invoice`. The method is overloaded by `options.type`; use `isSchedule()` when it is not known.
 - `credits.balance()`: removed `overageUnits` and `overageAmountCents`; added `planRemaining` and `avulsoBalance` (`balance` includes the loose notes). `tenantId` is no longer returned.
-- `billing.plan()`: removed `usage.overage_units` and `usage.overage_amount_cents`; added `usage.avulso_balance` and `subscription.stripe_portal_available`, `stripe_subscription`, `pix_subscription`. A workspace without plan answers `404` `NO_PLAN_ASSIGNED`.
+- `billing.plan()`: removed `usage.overage_units` and `usage.overage_amount_cents`; added `usage.avulso_balance` and `subscription.stripe_portal_available`, `stripe_subscription`, `pix_subscription`. A workspace without plan answers `404` `ERROR_NO_PLAN_ASSIGNED`.
 - Credit purchase preview is `credits.previewPurchase(units)` (`GET /credits/purchase/preview`).
 - Types follow the contract exactly (see `src/types/openapi.ts`): the `Invoice` fields `documentsReadyAt`, `documentsStatus`, `emailStatus`, `lastEmailStatus`, `stage`; 12 webhook events (`nfse.invoice.taker_rejected` added); `Webhook.environment`; `webhooks.test()` returns `{ sent: false, error, statusCode }` on a failed delivery.
 - A test key can no longer manage live webhooks, and webhook URLs on private networks are refused (API behavior).

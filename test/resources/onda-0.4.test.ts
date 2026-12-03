@@ -24,6 +24,7 @@ const summary: RevenueSummary = {
 	year: 2026,
 	regime: "MEI",
 	origem: "todas",
+	limite_base: "producao",
 	faturado_ano: 64800,
 	faturado_por_origem: { arquivix: 64800, externa: 0 },
 	por_mes: [5400, 5400, 5400, 5400, 5400, 5400, 5400, 5400, 5400, 5400, 5400, 5400],
@@ -47,6 +48,7 @@ describe("companies.revenueSummary", () => {
 		expect(urls[0].pathname).toBe(`/v1/companies/${COMPANY}/revenue-summary`);
 		expect(urls[0].searchParams.get("year")).toBe("2026");
 		expect(data?.faixa).toBe("atencao");
+		expect(data?.limite_base).toBe("producao");
 		expect(data?.por_mes).toHaveLength(12);
 		expect(data?.top_servicos[0].codigo).toBe("010101");
 	});

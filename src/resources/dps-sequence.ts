@@ -20,7 +20,7 @@ export class DpsSequenceResource {
 
 	/**
 	 * Continue the numbering from the last note issued elsewhere. A number below the current one is
-	 * refused with `DPS_NUMBER_BELOW_CURRENT`.
+	 * refused with `ERROR_DPS_NUMBER_BELOW_CURRENT`.
 	 */
 	set(companyId: string, params: DpsSequenceSetParams): Promise<Result<DpsSequence>> {
 		return this.http.request<DpsSequence>({

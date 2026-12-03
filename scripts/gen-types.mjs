@@ -15,7 +15,9 @@ function emit(schema, indent = "") {
 	if (schema.oneOf || schema.anyOf) {
 		out = (schema.oneOf ?? schema.anyOf).map((s) => emit(s, indent)).join(" | ");
 	} else if (schema.enum) {
-		out = schema.enum.map((v) => JSON.stringify(v)).join(" | ");
+		const values = schema.enum.filter((v) => v !== null);
+		out = values.map((v) => JSON.stringify(v)).join(" | ");
+		if (values.length < schema.enum.length) return out ? `${out} | null` : "null";
 	} else if (schema.type === "array") {
 		out = `Array<${emit(schema.items, indent)}>`;
 	} else if (schema.type === "object" || schema.properties) {

@@ -24,7 +24,7 @@ export class InvoicePackageResource {
 
 	/**
 	 * Download the month package: a ZIP with `xml/`, `pdf/` and `resumo.csv` (the last file; a ZIP
-	 * without it is incomplete). At most 500 notes (`422` `PACKAGE_TOO_LARGE` above that) and
+	 * without it is incomplete). At most 500 notes (`422` `ERROR_PACKAGE_TOO_LARGE` above that) and
 	 * 10 packages per hour per workspace.
 	 */
 	download(
