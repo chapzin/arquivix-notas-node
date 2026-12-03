@@ -11,6 +11,7 @@ import type {
 
 function listQuery(params: ScheduleListParams): Query {
 	return {
+		type: params.type,
 		status: params.status,
 		companyId: params.companyId,
 		limit: params.limit,
@@ -79,7 +80,7 @@ export class SchedulesResource {
 	): Promise<Result<Paginated<ScheduleRun>>> {
 		return this.http.list<ScheduleRun>(
 			`/schedules/${encodeURIComponent(id)}/runs`,
-			{ limit: params.limit, cursor: params.cursor },
+			{ type: params.type, limit: params.limit, cursor: params.cursor },
 			mapPlain,
 		);
 	}
@@ -90,7 +91,7 @@ export class SchedulesResource {
 	): AsyncGenerator<ScheduleRun, void, undefined> {
 		return this.http.iterate<ScheduleRun>(
 			`/schedules/${encodeURIComponent(id)}/runs`,
-			{ limit: params.limit, cursor: params.cursor },
+			{ type: params.type, limit: params.limit, cursor: params.cursor },
 			mapPlain,
 		);
 	}

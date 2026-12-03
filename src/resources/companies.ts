@@ -1,7 +1,13 @@
 import type { Result } from "../error";
 import { type HttpTransport, type Query, mapPlain } from "../transport";
 import type { Paginated } from "../types/common";
-import type { Company, CompanyCreateParams, CompanyUpdateParams } from "../types/company";
+import type {
+	Company,
+	CompanyCreateParams,
+	CompanyUpdateParams,
+	RevenueSummary,
+} from "../types/company";
+import type { NfeSettings, NfeSettingsUpdateParams } from "../types/nfe";
 import { AccountantPackageResource } from "./accountant-package";
 import { DpsSequenceResource } from "./dps-sequence";
 import { FiscalProfilesResource } from "./fiscal-profiles";
@@ -66,6 +72,36 @@ export class CompaniesResource {
 		return this.http.request<Record<string, unknown> | null>({
 			method: "DELETE",
 			path: `/companies/${encodeURIComponent(id)}`,
+		});
+	}
+
+	/**
+	 * Revenue of the year against the limit of the regime (`GET /companies/{id}/revenue-summary`):
+	 * authorized NFS-e by competence date, month by month, with the top customers and services.
+	 * Without `year`, the current year in São Paulo.
+	 */
+	revenueSummary(id: string, params: { year?: number } = {}): Promise<Result<RevenueSummary>> {
+		return this.http.request<RevenueSummary>({
+			method: "GET",
+			path: `/companies/${encodeURIComponent(id)}/revenue-summary`,
+			query: { year: params.year },
+		});
+	}
+
+	/** NF-e/NFC-e settings of the company; `check: "sefaz"` also asks the SEFAZ about the IE. */
+	getNfeSettings(id: string, params: { check?: "sefaz" } = {}): Promise<Result<NfeSettings>> {
+		return this.http.request<NfeSettings>({
+			method: "GET",
+			path: `/companies/${encodeURIComponent(id)}/nfe-settings`,
+			query: { check: params.check },
+		});
+	}
+
+	updateNfeSettings(id: string, params: NfeSettingsUpdateParams): Promise<Result<NfeSettings>> {
+		return this.http.request<NfeSettings>({
+			method: "PUT",
+			path: `/companies/${encodeURIComponent(id)}/nfe-settings`,
+			body: params,
 		});
 	}
 }

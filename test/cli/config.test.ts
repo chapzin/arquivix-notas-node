@@ -21,7 +21,10 @@ afterEach(() => {
 describe("cli config", () => {
 	it("reads and writes the config file with 0600 permissions", () => {
 		expect(readConfig()).toEqual({});
-		writeConfig({ apiKey: `arquivix_test_${"a".repeat(40)}`, baseUrl: "https://arquivix.example.com" });
+		writeConfig({
+			apiKey: `arquivix_test_${"a".repeat(40)}`,
+			baseUrl: "https://arquivix.example.com",
+		});
 		const onDisk = JSON.parse(readFileSync(configPath(), "utf8"));
 		expect(onDisk.apiKey).toContain("arquivix_test_");
 		expect(statSync(configPath()).mode & 0o777).toBe(0o600);
@@ -32,7 +35,10 @@ describe("cli config", () => {
 	});
 
 	it("buildClient precedence: flags > env > config file", () => {
-		writeConfig({ apiKey: `arquivix_test_${"f".repeat(40)}`, baseUrl: "https://config.exemplo.com" });
+		writeConfig({
+			apiKey: `arquivix_test_${"f".repeat(40)}`,
+			baseUrl: "https://config.exemplo.com",
+		});
 		vi.stubEnv("ARQUIVIX_API_KEY", `arquivix_test_${"e".repeat(40)}`);
 		vi.stubEnv("ARQUIVIX_BASE_URL", "https://env.exemplo.com");
 

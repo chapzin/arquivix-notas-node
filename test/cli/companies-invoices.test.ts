@@ -26,7 +26,10 @@ beforeEach(() => {
 	}) as never);
 	vi.stubEnv("ARQUIVIX_API_KEY", API_KEY);
 	vi.stubEnv("ARQUIVIX_BASE_URL", BASE_URL);
-	vi.stubEnv("ARQUIVIX_CONFIG_PATH", join(mkdtempSync(join(tmpdir(), "arquivix-cli-")), "config.json"));
+	vi.stubEnv(
+		"ARQUIVIX_CONFIG_PATH",
+		join(mkdtempSync(join(tmpdir(), "arquivix-cli-")), "config.json"),
+	);
 });
 
 afterEach(() => {
@@ -274,5 +277,37 @@ describe("cli invoices", () => {
 			"exit:1",
 		);
 		expect(stderr.join("")).toContain("ERROR_INVOICE_NOT_CANCELLABLE");
+	});
+});
+
+describe("cli companies revenue-summary", () => {
+	it("prints the year, the limit and the band", async () => {
+		const fetchMock = vi.fn(async (_url: string | URL) =>
+			jsonResponse({
+				data: {
+					company_id: company.id,
+					year: 2026,
+					regime: "MEI",
+					faturado_ano: 70000,
+					por_mes: Array(12).fill(0),
+					limite_vigente: 81000,
+					limite_regra: "MEI: R$ 81.000,00 por ano",
+					percentual_usado: 86.42,
+					projecao_ano: 76000,
+					faixa: "atencao",
+					top_clientes: [],
+					top_servicos: [],
+				},
+			}),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+		await run("companies", "revenue-summary", company.id, "--year", "2026");
+		const url = new URL(String(fetchMock.mock.calls[0][0]));
+		expect(url.pathname).toBe(`/v1/companies/${company.id}/revenue-summary`);
+		expect(url.searchParams.get("year")).toBe("2026");
+		const out = stdout.join("");
+		expect(out).toContain("2026 · MEI");
+		expect(out).toContain("limite: 81000.00");
+		expect(out).toContain("faixa: atencao");
 	});
 });

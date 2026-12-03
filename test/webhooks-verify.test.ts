@@ -42,7 +42,8 @@ describe("public exports", () => {
 		expect(typeof Arquivix).toBe("function");
 		expect(typeof ArquivixWebhooks.verifySignature).toBe("function");
 		expect(ArquivixApiError).toBeDefined();
-		expect(WEBHOOK_EVENTS).toHaveLength(12);
+		expect(WEBHOOK_EVENTS).toHaveLength(50);
+		expect(WEBHOOK_EVENTS).toContain("cte.document.authorized");
 		expect(WEBHOOK_EVENTS).toContain("nfse.invoice.cancelled");
 		expect(WEBHOOK_EVENTS).toContain("nfse.invoice.cancellation_rejected");
 		expect(WEBHOOK_EVENTS).toContain("nfse.invoice.fiscal_discrepancy");

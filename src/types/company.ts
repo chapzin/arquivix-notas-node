@@ -5,11 +5,14 @@ import type {
 	AccountantSettingsUpdate,
 	CompanyAddress,
 	Company as CompanySchema,
+	ConfirmDpsNumbering,
 	CreateCompany,
 	CreateServiceFavorite,
 	CreateServiceTaxProfile,
+	DpsNumberingCheck as DpsNumberingCheckSchema,
 	DpsSequence as DpsSequenceSchema,
 	FiscalProfile as FiscalProfileSchema,
+	RevenueSummary as RevenueSummarySchema,
 	SendAccountantPackage,
 	ServiceFavorite as ServiceFavoriteSchema,
 	ServiceTaxProfile as ServiceTaxProfileSchema,
@@ -48,3 +51,7 @@ export type ServiceTaxProfileUpdateParams = UpdateServiceTaxProfile;
 
 export type ServiceFavorite = ServiceFavoriteSchema;
 export type ServiceFavoriteCreateParams = CreateServiceFavorite;
+
+export type RevenueSummary = RevenueSummarySchema;
+export type DpsNumberingCheck = DpsNumberingCheckSchema;
+export type DpsSequenceConfirmParams = ConfirmDpsNumbering;

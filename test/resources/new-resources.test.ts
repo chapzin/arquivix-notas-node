@@ -41,7 +41,7 @@ describe("headers", () => {
 		await arquivix.health.live();
 		expect(calls[0].headers["X-API-Key"]).toBe(API_KEY);
 		expect(calls[0].headers["User-Agent"]).toBe(`arquivix-notas-node/${VERSION}`);
-		expect(VERSION).toBe("0.3.0");
+		expect(VERSION).toBe("0.4.0");
 	});
 });
 
@@ -87,7 +87,9 @@ describe("invoices.create: immediate, schedule and recurring", () => {
 	});
 
 	it("sends a foreign customer, purchaseOrder and notes untouched", async () => {
-		const { arquivix, calls } = setup(() => jsonResponse({ data: { id: "inv_1" } }, { status: 202 }));
+		const { arquivix, calls } = setup(() =>
+			jsonResponse({ data: { id: "inv_1" } }, { status: 202 }),
+		);
 		await arquivix.invoices.create({
 			...base,
 			purchaseOrder: "PO-1",
@@ -116,7 +118,10 @@ describe("invoices: new operations", () => {
 		const { arquivix, calls } = setup(() =>
 			jsonResponse({ data: { emailId: "e1", status: "queued" } }, { status: 202 }),
 		);
-		const res = await arquivix.invoices.sendEmail("inv_1", { email: "x@y.com", idempotencyKey: "m1" });
+		const res = await arquivix.invoices.sendEmail("inv_1", {
+			email: "x@y.com",
+			idempotencyKey: "m1",
+		});
 		expect(res.data?.emailId).toBe("e1");
 		expect(calls[0].url.pathname).toBe("/v1/invoices/inv_1/email");
 		expect(calls[0].body).toEqual({ email: "x@y.com" });
@@ -344,7 +349,9 @@ describe("company sub-resources", () => {
 				});
 			return jsonResponse({ data: { email: "c@x.com", lastSentMonth: "2026-10" } });
 		});
-		expect((await arquivix.companies.accountantPackage.get("c1")).data?.lastSentMonth).toBe("2026-10");
+		expect((await arquivix.companies.accountantPackage.get("c1")).data?.lastSentMonth).toBe(
+			"2026-10",
+		);
 		const upd = await arquivix.companies.accountantPackage.update("c1", {
 			accountantEmail: "c@x.com",
 		});
@@ -406,9 +413,9 @@ describe("company sub-resources", () => {
 				{ status: 422 },
 			),
 		);
-		expect((await bad.arquivix.companies.dpsSequence.set("c1", { lastNumber: 1 })).error?.code).toBe(
-			"DPS_NUMBER_BELOW_CURRENT",
-		);
+		expect(
+			(await bad.arquivix.companies.dpsSequence.set("c1", { lastNumber: 1 })).error?.code,
+		).toBe("DPS_NUMBER_BELOW_CURRENT");
 	});
 
 	it("fiscalProfiles and serviceTaxProfiles use the right verbs and bodies", async () => {
@@ -641,7 +648,9 @@ describe("errors and rate limits", () => {
 
 describe("invoices.calculate envelope", () => {
 	it("unwraps { data } (the controller wraps it, although the contract shows it bare)", async () => {
-		const { arquivix } = setup(() => jsonResponse({ data: { preEmission: true, status: "ready" } }));
+		const { arquivix } = setup(() =>
+			jsonResponse({ data: { preEmission: true, status: "ready" } }),
+		);
 		const res = await arquivix.invoices.calculate({
 			amount: 1,
 			competenceDate: "2026-10-01",

@@ -69,6 +69,29 @@ export function registerCompanies(program: Command): void {
 			process.stdout.write(`${JSON.stringify(result.data, null, 2)}\n`);
 		});
 
+	commonOptions(
+		companies
+			.command("revenue-summary")
+			.description("Revenue of the year against the limit of the regime (MEI, Simples Nacional)"),
+	)
+		.argument("<id>")
+		.option("--year <year>", "Calendar year (default: the current year)")
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions & { year?: string };
+			const client = buildClient(opts);
+			const result = await client.companies.revenueSummary(id, {
+				year: opts.year ? Number(opts.year) : undefined,
+			});
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			const s = result.data;
+			const limit = s.limite_vigente === null ? "-" : s.limite_vigente.toFixed(2);
+			const used = s.percentual_usado === null ? "-" : `${s.percentual_usado}%`;
+			process.stdout.write(
+				`${s.year} · ${s.regime ?? "regime unknown"}\nfaturado: ${s.faturado_ano.toFixed(2)} · limite: ${limit} · usado: ${used} · faixa: ${s.faixa ?? "-"}\n${s.limite_regra}\n`,
+			);
+		});
+
 	commonOptions(companies.command("remove").description("Delete a company"))
 		.argument("<id>")
 		.action(async function (this: Command, id: string) {

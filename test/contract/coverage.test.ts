@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Arquivix } from "../../src/client";
+import type { CteCorrectParams, CteCreateParams } from "../../src/types/cte";
+import type {
+	NfeCorrectParams,
+	NfeCreateParams,
+	NfeInutilizationCreateParams,
+	NfeResubmitParams,
+	NfeSettingsUpdateParams,
+} from "../../src/types/nfe";
 import { WEBHOOK_EVENTS } from "../../src/types/webhook";
 import { API_KEY, BASE_URL } from "../helpers";
 
@@ -308,12 +316,104 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 	webhooks_delete: { call: (c) => c.webhooks.remove(P), params: { id: P } },
 	webhooks_list: { call: (c) => c.webhooks.list() },
 	webhooks_test: { call: (c) => c.webhooks.test(P), params: { id: P } },
+	certificates_procurador: {
+		call: (c) => c.certificates.procurador(P),
+		params: { companyId: P },
+	},
+	companies_getNfeSettings: {
+		call: (c) => c.companies.getNfeSettings(P, { check: "sefaz" }),
+		params: { id: P },
+	},
+	companies_updateNfeSettings: {
+		call: (c) => c.companies.updateNfeSettings(P, {} as NfeSettingsUpdateParams),
+		params: { id: P },
+	},
+	companies_revenueSummary: {
+		call: (c) => c.companies.revenueSummary(P, { year: 2026 }),
+		params: { id: P },
+	},
+	dpsSequence_check: { call: (c) => c.companies.dpsSequence.check(P), params: { id: P } },
+	dpsSequence_confirm: {
+		call: (c) => c.companies.dpsSequence.confirm(P, { lastNumber: 10 }),
+		params: { id: P },
+	},
+	cte_create: { call: (c) => c.cte.create({} as CteCreateParams, { idempotencyKey: "k-1" }) },
+	cte_list: { call: (c) => c.cte.list({ companyId: P }) },
+	cte_get: { call: (c) => c.cte.get(P), params: { id: P } },
+	cte_listEvents: { call: (c) => c.cte.events(P), params: { id: P } },
+	cte_readiness: { call: (c) => c.cte.readiness(P) },
+	cte_resubmit: { call: (c) => c.cte.resubmit(P, {} as CteCreateParams), params: { id: P } },
+	cte_sync: { call: (c) => c.cte.sync(P), params: { id: P } },
+	cte_cancel: {
+		call: (c) => c.cte.cancel(P, { justification: "Frete lançado em duplicidade" }),
+		params: { id: P },
+	},
+	cte_correct: {
+		call: (c) => c.cte.correct(P, {} as CteCorrectParams),
+		params: { id: P },
+	},
+	cte_discard: { call: (c) => c.cte.discard(P), params: { id: P } },
+	cte_downloadPdf: { call: (c) => c.cte.pdf(P), params: { id: P } },
+	cte_downloadXml: { call: (c) => c.cte.xml(P), params: { id: P } },
+	cte_downloadEventXml: {
+		call: (c) => c.cte.eventXml(P, "ev-1"),
+		params: { id: P, eventId: "ev-1" },
+	},
+	integrationOperations_get: {
+		call: (c) => c.integrations.operations.get(P),
+		params: { id: P },
+	},
+	integrationOperations_listPending: {
+		call: (c) => c.integrations.operations.listPending({ environment: "test" }),
+	},
+	integrationOperations_resolve: {
+		call: (c) => c.integrations.operations.resolve(P, { sendEmail: true }),
+		params: { id: P },
+	},
+	integrationOperations_ignore: {
+		call: (c) => c.integrations.operations.ignore(P, { reason: "Venda de teste" }),
+		params: { id: P },
+	},
+	invoices_correct: {
+		call: (c) => c.invoices.correct(P, {} as NfeCorrectParams),
+		params: { id: P },
+	},
+	invoices_createInutilization: {
+		call: (c) =>
+			c.invoices.inutilizations.create({} as NfeInutilizationCreateParams, {
+				idempotencyKey: "k-2",
+			}),
+	},
+	invoices_listInutilizations: { call: (c) => c.invoices.inutilizations.list({ type: "nfe" }) },
+	invoices_downloadInutilizationXml: {
+		call: (c) => c.invoices.inutilizations.xml(P, "nfce"),
+		params: { id: P },
+	},
+	invoices_discard: { call: (c) => c.invoices.discard(P), params: { id: P } },
+	invoices_sync: { call: (c) => c.invoices.sync(P), params: { id: P } },
+	invoices_resubmit: {
+		call: (c) => c.invoices.resubmit(P, {} as NfeResubmitParams),
+		params: { id: P },
+	},
+	invoices_validate: {
+		call: (c) => c.invoices.validate({} as NfeCreateParams, { includeXml: true }),
+	},
+	invoices_getByExternalId: {
+		call: (c) => c.invoices.getByExternalId("pedido-1"),
+		params: { externalId: "pedido-1" },
+	},
+	invoices_downloadEventXml: {
+		call: (c) => c.invoices.eventXml(P, "ev-1"),
+		params: { id: P, eventId: "ev-1" },
+	},
+	invoices_numbering: { call: (c) => c.invoices.numbering({ type: "nfe" }) },
+	invoices_numberGaps: { call: (c) => c.invoices.numberGaps({ type: "nfce", companyId: P }) },
 };
 
 describe("contract coverage", () => {
-	it("targets the contract 0.3.0 with 94 operations", () => {
-		expect(spec.info.version).toBe("0.3.0");
-		expect(operations).toHaveLength(94);
+	it("targets the contract 0.4.0 with 129 operations", () => {
+		expect(spec.info.version).toBe("0.4.0");
+		expect(operations).toHaveLength(129);
 	});
 
 	it("maps every operationId of the contract, and nothing else", () => {
@@ -365,6 +465,6 @@ describe("contract coverage", () => {
 	it("WEBHOOK_EVENTS equals the WebhookEventType enum of the contract", () => {
 		const contract = spec.components.schemas.WebhookEventType.enum ?? [];
 		expect([...WEBHOOK_EVENTS].sort()).toEqual([...contract].sort());
-		expect(contract).toHaveLength(12);
+		expect(contract).toHaveLength(50);
 	});
 });

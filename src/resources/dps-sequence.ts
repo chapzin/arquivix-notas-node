@@ -1,6 +1,11 @@
 import type { Result } from "../error";
 import type { HttpTransport } from "../transport";
-import type { DpsSequence, DpsSequenceSetParams } from "../types/company";
+import type {
+	DpsNumberingCheck,
+	DpsSequence,
+	DpsSequenceConfirmParams,
+	DpsSequenceSetParams,
+} from "../types/company";
 
 /** DPS numbering of a company (`/companies/{id}/dps-sequence`). */
 export class DpsSequenceResource {
@@ -21,6 +26,23 @@ export class DpsSequenceResource {
 		return this.http.request<DpsSequence>({
 			method: "PUT",
 			path: `/companies/${encodeURIComponent(companyId)}/dps-sequence`,
+			body: params,
+		});
+	}
+
+	/** Ask the government whether the next DPS numbers (up to 20) were already used. Read only. */
+	check(companyId: string): Promise<Result<DpsNumberingCheck>> {
+		return this.http.request<DpsNumberingCheck>({
+			method: "POST",
+			path: `/companies/${encodeURIComponent(companyId)}/dps-sequence/check`,
+		});
+	}
+
+	/** Confirm the numbering found by `check`, optionally with the last number used elsewhere. */
+	confirm(companyId: string, params: DpsSequenceConfirmParams = {}): Promise<Result<DpsSequence>> {
+		return this.http.request<DpsSequence>({
+			method: "POST",
+			path: `/companies/${encodeURIComponent(companyId)}/dps-sequence/confirm`,
 			body: params,
 		});
 	}

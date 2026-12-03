@@ -125,7 +125,10 @@ describe("invoices", () => {
 				pagination: { limit: 50, hasMore: true, nextCursor: "eyJ2IjoxfQ" },
 			}),
 		);
-		const res = await arquivix.invoices.list({ companyId: invoice.companyId, status: "authorized" });
+		const res = await arquivix.invoices.list({
+			companyId: invoice.companyId,
+			status: "authorized",
+		});
 		expect(res.error).toBeUndefined();
 		expect(res.data?.data[0].nfseNumber).toBe(1001);
 		expect(res.data?.pagination).toEqual({ limit: 50, hasMore: true, nextCursor: "eyJ2IjoxfQ" });
@@ -191,7 +194,10 @@ describe("invoices", () => {
 			return pages[Math.min(i++, pages.length - 1)];
 		});
 		const ids: string[] = [];
-		for await (const item of arquivix.invoices.iterate({ companyId: invoice.companyId, limit: 1 })) {
+		for await (const item of arquivix.invoices.iterate({
+			companyId: invoice.companyId,
+			limit: 1,
+		})) {
 			ids.push(item.id);
 		}
 		expect(ids).toEqual([invoice.id, "inv_2"]);

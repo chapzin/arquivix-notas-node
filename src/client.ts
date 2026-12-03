@@ -3,6 +3,7 @@ import { CertificatesResource } from "./resources/certificates";
 import { CnpjResource } from "./resources/cnpj";
 import { CompaniesResource } from "./resources/companies";
 import { CreditsResource } from "./resources/credits";
+import { CteResource } from "./resources/cte";
 import { CustomersResource } from "./resources/customers";
 import { FiscalPortalResource } from "./resources/fiscal-portal";
 import { HealthResource } from "./resources/health";
@@ -11,6 +12,7 @@ import { IntegrationsResource } from "./resources/integrations";
 import { InvoicesResource } from "./resources/invoices";
 import { PlansResource } from "./resources/plans";
 import { SchedulesResource } from "./resources/schedules";
+import { ServiceCodesResource } from "./resources/service-codes";
 import { WebhooksResource } from "./resources/webhooks";
 import { type FetchLike, HttpTransport } from "./transport";
 
@@ -31,6 +33,7 @@ export class Arquivix {
 	readonly companies: CompaniesResource;
 	readonly cnpj: CnpjResource;
 	readonly credits: CreditsResource;
+	readonly cte: CteResource;
 	readonly customers: CustomersResource;
 	readonly fiscalPortal: FiscalPortalResource;
 	readonly health: HealthResource;
@@ -39,6 +42,8 @@ export class Arquivix {
 	readonly invoices: InvoicesResource;
 	readonly plans: PlansResource;
 	readonly schedules: SchedulesResource;
+	/** Preview: the route is not in the published contract yet. */
+	readonly serviceCodes: ServiceCodesResource;
 	readonly webhooks: WebhooksResource;
 
 	constructor(options: ArquivixOptions = {}) {
@@ -62,11 +67,13 @@ export class Arquivix {
 		this.certificates = new CertificatesResource(http);
 		this.cnpj = new CnpjResource(http);
 		this.credits = new CreditsResource(http);
+		this.cte = new CteResource(http);
 		this.customers = new CustomersResource(http);
 		this.fiscalPortal = new FiscalPortalResource(http);
 		this.imports = new ImportsResource(http);
 		this.integrations = new IntegrationsResource(http);
 		this.schedules = new SchedulesResource(http);
+		this.serviceCodes = new ServiceCodesResource(http);
 		this.companies = new CompaniesResource(http);
 		this.health = new HealthResource(http);
 		this.webhooks = new WebhooksResource(http);

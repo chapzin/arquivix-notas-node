@@ -9,7 +9,9 @@
 - **A CLI** (`arquivix`) for the same operations.
 - **Small footprint.** The SDK uses the built-in `fetch`, `FormData`, `Blob` and `node:crypto`. The only dependency is `commander`, used by the CLI.
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.3.0, 94 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
+Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Em português: [README.pt-BR.md](README.pt-BR.md).
+
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.4.0, 129 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
 
 ## Install
 
@@ -191,6 +193,37 @@ const { data: pdf, error } = await arquivix.invoices.pdf(invoice.id);
 if (!error) writeFileSync("nfse.pdf", pdf.buffer); // also pdf.mimeType and pdf.fileName
 ```
 
+### Revenue of the year against the MEI limit
+
+```ts
+const { data: summary } = await arquivix.companies.revenueSummary(company.id, { year: 2026 });
+// summary.faturado_ano, summary.limite_vigente, summary.percentual_usado,
+// summary.faixa ("ok" | "atencao" | "passou" | null), summary.por_mes (12 months)
+```
+
+Authorized NFS-e of the year by competence date. Without `year`, the current year.
+
+### NF-e, NFC-e and CT-e (homologação)
+
+Available in the test environment only for now (a live key answers `NFE_PRODUCTION_DISABLED`).
+
+```ts
+await arquivix.companies.getNfeSettings(company.id, { check: "sefaz" });
+const { data: check } = await arquivix.invoices.validate(nfeBody); // dry-run, nothing is issued
+const { data: accepted } = await arquivix.invoices.create(nfeBody, { idempotencyKey: "pedido-1" });
+const { data: gaps } = await arquivix.invoices.numberGaps({ type: "nfe", companyId: company.id });
+const { data: ready } = await arquivix.cte.readiness(company.id);
+```
+
+### Suggest a service code (preview)
+
+`serviceCodes.suggest` follows `GET /service-codes/suggest`, which is not in the published contract yet; until it is, the API may answer `404`.
+
+```ts
+const { data } = await arquivix.serviceCodes.suggest("criação de sites", { companyId: company.id });
+// data.candidatos[0].cTribNac, .descricao, .confianca; data.aviso_mei for a MEI company
+```
+
 ### Cancel an invoice
 
 ```ts
@@ -266,32 +299,34 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-Every one of the 94 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
+Every one of the 129 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
 
 | Resource | Methods |
 | --- | --- |
-| `arquivix.companies` | `create`, `list`, `iterate`, `get`, `update`, `remove` |
+| `arquivix.companies` | `create`, `list`, `iterate`, `get`, `update`, `remove`, `revenueSummary`, `getNfeSettings`, `updateNfeSettings` |
 | `arquivix.companies.accountantPackage` | `get`, `update`, `send`, `listSends` |
 | `arquivix.companies.invoicePackage` | `summary`, `download` (ZIP) |
-| `arquivix.companies.dpsSequence` | `get`, `set` |
+| `arquivix.companies.dpsSequence` | `get`, `set`, `check`, `confirm` |
 | `arquivix.companies.fiscalProfiles` | `list`, `upsert`, `approve` |
 | `arquivix.companies.serviceTaxProfiles` | `list`, `create`, `update`, `remove`, `approve` |
 | `arquivix.companies.serviceFavorites` | `list`, `create`, `remove` |
-| `arquivix.certificates` | `upload`, `list`, `remove` |
-| `arquivix.invoices` | `create`, `createBatch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review` |
+| `arquivix.certificates` | `upload`, `list`, `remove`, `procurador` |
+| `arquivix.invoices` | `create`, `createBatch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `getByExternalId`, `validate`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `inutilizations.*` (`create`, `list`, `iterate`, `xml`) |
+| `arquivix.cte` | `create`, `list`, `iterate`, `get`, `events`, `readiness`, `resubmit`, `sync`, `cancel`, `correct`, `discard`, `pdf`, `xml`, `eventXml` |
 | `arquivix.customers` | `search`, `iterate`, `get`, `update`, `remove` |
 | `arquivix.cnpj` | `lookup` |
 | `arquivix.schedules` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `listRuns`, `iterateRuns` |
 | `arquivix.imports` | `start`, `list`, `get`, `emit`, `listRows`, `iterateRows`, `updateRow`, `discard`, `downloadTemplate`, `downloadErrors` |
-| `arquivix.integrations` | `listProviders`, `connections.*` (`create`, `list`, `get`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations`), `operations.completeCustomer`, `operations.retry` |
+| `arquivix.integrations` | `listProviders`, `connections.*` (`create`, `list`, `get`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations`), `operations.*` (`listPending`, `get`, `resolve`, `ignore`, `completeCustomer`, `retry`) |
 | `arquivix.webhooks` | `list`, `iterate`, `create`, `remove`, `test`, `deliveries.list`, `deliveries.iterate`, `deliveries.stats`, `deliveries.retry` |
 | `arquivix.credits` | `balance`, `plans`, `history`, `iterateHistory`, `previewPurchase` |
 | `arquivix.billing` | `plan`, `usage` |
 | `arquivix.fiscalPortal` | `status` |
 | `arquivix.plans` | `list`, `get`, `quote` (public price catalog) |
 | `arquivix.health` | `live`, `ready` |
+| `arquivix.serviceCodes` | `suggest` (preview, outside the contract for now) |
 
-Plan slugs are `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`); treat them as open strings. `credits.balance()` returns `balance` (plan notes plus loose notes), `planRemaining` and `avulsoBalance`. Buying credits and changing plans happen in the dashboard.
+Plan slugs are `free`, `solo`, `equipe`, `empresa`, `escala`; treat them as open strings. `credits.balance()` returns `balance` (plan notes plus loose notes), `planRemaining` and `avulsoBalance`. Buying credits and changing plans happen in the dashboard.
 
 A key only reaches the webhooks of its own environment: manage live webhooks with a `arquivix_live_` key. Webhook URLs that resolve to private networks are refused.
 
@@ -301,6 +336,7 @@ A key only reaches the webhooks of its own environment: manage live webhooks wit
 arquivix config set apiKey arquivix_test_xxx
 arquivix config set baseUrl https://api-notas.arquivix.com      # optional
 arquivix companies list --json
+arquivix companies revenue-summary <id> --year 2026
 arquivix invoices calculate --file nota.json
 arquivix invoices create --file nota.json --idempotency-key order-1 --email
 arquivix invoices batch --file lote.json   # { "invoices": [ ...up to 50 ] }

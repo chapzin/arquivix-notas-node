@@ -7,3 +7,11 @@ export interface CertificateUploadParams {
 	fileName?: string;
 	password: string;
 }
+
+/** Whether NFS-e can be signed by procuração, and the CNPJ the company must authorize. */
+export interface CertificateProcurador {
+	available: boolean;
+	/** CNPJ of the procurador certificate. */
+	taxId: string | null;
+	companyProxy: boolean;
+}

@@ -26,7 +26,10 @@ beforeEach(() => {
 	}) as never);
 	vi.stubEnv("ARQUIVIX_API_KEY", API_KEY);
 	vi.stubEnv("ARQUIVIX_BASE_URL", BASE_URL);
-	vi.stubEnv("ARQUIVIX_CONFIG_PATH", join(mkdtempSync(join(tmpdir(), "arquivix-cli-")), "config.json"));
+	vi.stubEnv(
+		"ARQUIVIX_CONFIG_PATH",
+		join(mkdtempSync(join(tmpdir(), "arquivix-cli-")), "config.json"),
+	);
 });
 
 afterEach(() => {

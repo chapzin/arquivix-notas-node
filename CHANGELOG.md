@@ -6,6 +6,26 @@
 
 - README: "AI agents (MCP)" section with the one-line connection for Claude Code and Cursor, a sample prompt and the link to the prompt recipes.
 
+## 0.4.0 (2026-12-03)
+
+Updates the SDK to the public API contract 0.4.0 (`spec/openapi.json`, 129 operations, 50 webhook events).
+
+### Added
+
+- `companies.revenueSummary(id, { year })` (`GET /companies/{id}/revenue-summary`): revenue of the year against the limit of the regime, month by month, with top customers and services. CLI: `arquivix companies revenue-summary <id> --year 2026`.
+- NF-e and NFC-e (homologação only for now): `invoices.create` and `invoices.calculate` accept `type: "nfe" | "nfce"`; `invoices.validate`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `getByExternalId`; `invoices.inutilizations.create|list|iterate|xml`; `companies.getNfeSettings` / `updateNfeSettings`.
+- CT-e (homologação only for now): new `cte` resource with `create`, `list`, `iterate`, `get`, `events`, `readiness`, `resubmit`, `sync`, `cancel`, `correct`, `discard`, `pdf`, `xml`, `eventXml`.
+- `companies.dpsSequence.check` / `confirm`, `certificates.procurador`, `integrations.operations.listPending|get|resolve|ignore`.
+- New optional filters: `invoices.list({ type, origin })`, `invoices.pdf(id, { layout })`, `schedules.list|listRuns({ type })`, `companies.serviceFavorites.list(id, { kind })`, `webhooks.deliveries.list({ invoice_id, document_id, event_type, status })`.
+- `WEBHOOK_EVENTS` has the 50 events of the contract (`nfe.*`, `nfce.*`, `cte.*`).
+- Preview, outside the contract: `serviceCodes.suggest(q, { companyId })` for `GET /service-codes/suggest`. The route is not published yet and may answer `404` until it is.
+- `README.pt-BR.md`.
+
+### Changed
+
+- `invoices.cancel` also takes the NF-e/NFC-e body and then returns `Nfe`.
+- Generated types follow the contract: `CustomerAddress` lost `country` and `municipalityCode` and gained `cityCode`, `complement`, `district`, `number`; every field but `complement` is now required.
+
 ## 0.3.0 (2026-11-24)
 
 Updates the SDK to the public API contract 0.3.0 (`spec/openapi.json`, 94 operations).

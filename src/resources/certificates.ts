@@ -1,6 +1,10 @@
 import type { Result } from "../error";
 import { type HttpTransport, type Query, mapPlain } from "../transport";
-import type { Certificate, CertificateUploadParams } from "../types/certificate";
+import type {
+	Certificate,
+	CertificateProcurador,
+	CertificateUploadParams,
+} from "../types/certificate";
 import type { Paginated } from "../types/common";
 
 export interface CertificateListParams {
@@ -42,6 +46,14 @@ export class CertificatesResource {
 		return this.http.request<null>({
 			method: "DELETE",
 			path: `/companies/${encodeURIComponent(companyId)}/certificates/${encodeURIComponent(certId)}`,
+		});
+	}
+
+	/** Whether NFS-e can be signed by procuração and which CNPJ the company must authorize. */
+	procurador(companyId: string): Promise<Result<CertificateProcurador>> {
+		return this.http.request<CertificateProcurador>({
+			method: "GET",
+			path: `/companies/${encodeURIComponent(companyId)}/certificates/procurador`,
 		});
 	}
 }

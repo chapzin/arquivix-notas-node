@@ -83,7 +83,11 @@ describe("webhooks", () => {
 				pagination: { limit: 10, hasMore: true, nextCursor: "dc1" },
 			});
 		});
-		const res = await arquivix.webhooks.deliveries.list({ hours: 24, environment: "test", limit: 10 });
+		const res = await arquivix.webhooks.deliveries.list({
+			hours: 24,
+			environment: "test",
+			limit: 10,
+		});
 		expect(res.data?.data[0].status).toBe("sent");
 		expect(res.data?.pagination.nextCursor).toBe("dc1");
 		expect(urls[0]).toContain("hours=24");

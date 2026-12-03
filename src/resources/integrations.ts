@@ -6,9 +6,13 @@ import type {
 	IntegrationConnectionCreateParams,
 	IntegrationConnectionCreated,
 	IntegrationEvent,
+	IntegrationIgnoreParams,
 	IntegrationOperation,
+	IntegrationOperationDetail,
+	IntegrationOperationResolved,
 	IntegrationOperationRetry,
 	IntegrationProvider,
+	IntegrationResolveParams,
 	IntegrationRule,
 	IntegrationRuleInput,
 } from "../types/integration";
@@ -133,6 +137,45 @@ class OperationsResource {
 		return this.http.request<IntegrationOperation>({
 			method: "PATCH",
 			path: `/integrations/operations/${encodeURIComponent(id)}/customer`,
+			body: params,
+		});
+	}
+
+	/** Sales of every connection waiting for you (`fiscalStatus` `needs_attention`), newest first. */
+	listPending(
+		params: { environment?: "test" | "live"; limit?: number } = {},
+	): Promise<Result<IntegrationOperation[]>> {
+		return this.http.request<IntegrationOperation[]>({
+			method: "GET",
+			path: "/integrations/operations",
+			query: { environment: params.environment, limit: params.limit },
+		});
+	}
+
+	get(id: string): Promise<Result<IntegrationOperationDetail>> {
+		return this.http.request<IntegrationOperationDetail>({
+			method: "GET",
+			path: `/integrations/operations/${encodeURIComponent(id)}`,
+		});
+	}
+
+	/** Complete what the sale lacks (customer, service) and issue its invoice. Safe to repeat. */
+	resolve(
+		id: string,
+		params: IntegrationResolveParams = {},
+	): Promise<Result<IntegrationOperationResolved>> {
+		return this.http.request<IntegrationOperationResolved>({
+			method: "POST",
+			path: `/integrations/operations/${encodeURIComponent(id)}/resolve`,
+			body: params,
+		});
+	}
+
+	/** Leave the sale without an invoice, with the reason. */
+	ignore(id: string, params: IntegrationIgnoreParams): Promise<Result<IntegrationOperation>> {
+		return this.http.request<IntegrationOperation>({
+			method: "POST",
+			path: `/integrations/operations/${encodeURIComponent(id)}/ignore`,
 			body: params,
 		});
 	}

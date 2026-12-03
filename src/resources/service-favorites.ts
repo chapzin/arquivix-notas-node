@@ -6,10 +6,14 @@ import type { ServiceFavorite, ServiceFavoriteCreateParams } from "../types/comp
 export class ServiceFavoritesResource {
 	constructor(private readonly http: HttpTransport) {}
 
-	list(companyId: string): Promise<Result<ServiceFavorite[]>> {
+	list(
+		companyId: string,
+		params: { kind?: "service" | "product" } = {},
+	): Promise<Result<ServiceFavorite[]>> {
 		return this.http.request<ServiceFavorite[]>({
 			method: "GET",
 			path: `/companies/${encodeURIComponent(companyId)}/service-favorites`,
+			query: { kind: params.kind },
 		});
 	}
 

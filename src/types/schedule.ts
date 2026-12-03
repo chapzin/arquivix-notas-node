@@ -22,6 +22,8 @@ export function isSchedule(value: unknown): value is Schedule {
 }
 
 export interface ScheduleListParams {
+	/** `nfse` (default) or `nfe`. */
+	type?: "nfse" | "nfe";
 	status?: ScheduleStatus;
 	companyId?: string;
 	limit?: number;
@@ -29,6 +31,7 @@ export interface ScheduleListParams {
 }
 
 export interface ScheduleRunListParams {
+	type?: "nfse" | "nfe";
 	limit?: number;
 	cursor?: string;
 }

@@ -93,6 +93,10 @@ export type CalculatedTax = "iss" | "cbs" | "ibsState" | "ibsTotal" | "ibsCity";
 export type CalculatedTaxAmount = TaxAmount;
 
 export interface InvoiceListParams {
+	/** `nfse` (default), `nfe`, `nfce` or `all` (every type in one summary shape). */
+	type?: "nfse" | "nfe" | "nfce" | "all";
+	/** Only invoices that came from here. */
+	origin?: "dashboard" | "api" | "integration" | "schedule" | "import";
 	companyId?: string;
 	status?: InvoiceStatus;
 	from?: string;

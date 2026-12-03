@@ -32,4 +32,6 @@ export class ArquivixApiError extends Error {
 	}
 }
 
-export type Result<T> = { data: T; error?: undefined } | { data?: undefined; error: ArquivixApiError };
+export type Result<T> =
+	| { data: T; error?: undefined }
+	| { data?: undefined; error: ArquivixApiError };
