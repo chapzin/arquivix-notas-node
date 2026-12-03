@@ -32,7 +32,7 @@ Updates the SDK to the public API contract 0.3.0 (`spec/openapi.json`, 94 operat
 
 ### Breaking
 
-- Plan slugs: `developer`, `growth`, `scale` and `volume` are gone; they are now `free`, `solo`, `equipe`, `empresa`, `escala` (and `self-hosted`).
+- Plan slugs: `developer`, `growth`, `scale` and `volume` are gone; they are now `free`, `solo`, `equipe`, `empresa`, `escala`.
 - `invoices.create` with `options.type` `SCHEDULE` (and the new `RECURRING`) returns a `Schedule` (snake_case), not an `Invoice`. The method is overloaded by `options.type`; use `isSchedule()` when it is not known.
 - `credits.balance()`: removed `overageUnits` and `overageAmountCents`; added `planRemaining` and `avulsoBalance` (`balance` includes the loose notes). `tenantId` is no longer returned.
 - `billing.plan()`: removed `usage.overage_units` and `usage.overage_amount_cents`; added `usage.avulso_balance` and `subscription.stripe_portal_available`, `stripe_subscription`, `pix_subscription`. A workspace without plan answers `404` `NO_PLAN_ASSIGNED`.

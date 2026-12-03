@@ -12,7 +12,7 @@ import type {
  */
 export type CreditBalance = CreditBalanceSchema;
 
-/** `slug` is `free`, `self-hosted`, `solo`, `equipe`, `empresa` or `escala`; treat it as open. */
+/** `slug` is `free`, `solo`, `equipe`, `empresa` or `escala`; treat it as open. */
 export type CreditPlan = Plan;
 
 /** `amount` is in credits, not BRL; fields ending in `Cents` are in centavos. */
