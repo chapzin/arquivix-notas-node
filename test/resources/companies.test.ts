@@ -98,6 +98,28 @@ describe("companies", () => {
 		expect(methods).toEqual(["GET", "PATCH", "DELETE"]);
 	});
 
+	it("keeps the municipality agreement status no_national_issuer and any status it does not know yet", async () => {
+		for (const status of ["no_national_issuer", "status_from_the_future"]) {
+			const arquivix = client(async () =>
+				jsonResponse({
+					data: {
+						...company,
+						municipalityAgreement: {
+							status,
+							agreementType: null,
+							checkedAt: "2026-12-03T12:00:00.000Z",
+						},
+					},
+				}),
+			);
+			const got = await arquivix.companies.get(company.id);
+			expect(got.error).toBeUndefined();
+			expect(
+				(got.data as { municipalityAgreement?: { status: string } }).municipalityAgreement?.status,
+			).toBe(status);
+		}
+	});
+
 	it("iterate walks the pages", async () => {
 		const pages = [
 			jsonResponse({

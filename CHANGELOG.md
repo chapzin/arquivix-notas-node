@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `spec/openapi.json` follows the API contract again (`info.version` 0.6.0): `MunicipalityAgreement.status` may be `no_national_issuer` (the municipality is not set up for the national issuers, E0039), and the descriptions of `InvoiceCalculation.pendencias` and `MunicipalityAgreement.status` were updated. The SDK passes any status it does not know through unchanged.
+
 ## 0.6.0 (2026-12-03)
 
 Follows the public API contract of `spec/openapi.json` (146 operations; `info.version` 0.6.0).

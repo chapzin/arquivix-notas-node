@@ -1378,7 +1378,7 @@ export interface InvoiceCalculation {
 	competenceDate: string;
 	disclaimer: string;
 	netReceivableAmount: string | null;
-	/** What the Sefin may refuse, in plain Portuguese, with the field and what to do. Warnings only: they never block the calculation or the issue. */
+	/** What the Sefin may refuse, in plain Portuguese, with the field and what to do, plus the MEI note about the customer (campo `customer`, Res. CGSN 140/2018, art. 106, II). Warnings only: they never block the calculation or the issue. */
 	pendencias: Array<Pendency>;
 	pendingFields: Array<PendingField>;
 	preEmission: true;
@@ -1513,8 +1513,8 @@ export interface InvoiceSummary {
 export interface MunicipalityAgreement {
 	agreementType: string | null;
 	checkedAt: string | null;
-	/** Whether the municipality joined the national NFS-e system, as the Receita answered. */
-	status: "not_checked" | "active" | "inactive" | "unknown" | "not_found";
+	/** Whether the municipality joined the national NFS-e system, as the Receita answered (ADN Parâmetros Municipais v1, GET /parametrizacao/{codigoMunicipio}/convenio). `inactive`: the agreement is not active (Anexo I v1.01, E0038); `no_national_issuer`: not set up for the national issuers (E0039). Both spare the MEI. `not_checked` and `unknown` say nothing. */
+	status: "not_checked" | "active" | "inactive" | "no_national_issuer" | "unknown" | "not_found";
 }
 
 export interface NfceCard {
