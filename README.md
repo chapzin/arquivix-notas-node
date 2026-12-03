@@ -278,6 +278,26 @@ const { data: overview } = await arquivix.invoices.overview({ period: "30d", sou
 
 CLI: `arquivix external-invoices list --company <id> --direction issued --year 2026` and `arquivix external-invoices get <id>`.
 
+### Payment platforms (sale paid, invoice issued)
+
+Connect a company to the platform where it sells (Mercado Pago, Asaas, Eduzz, Hotmart, Kiwify, Stripe and others: `listProviders` has the current list and the credentials each one asks for). When a sale is paid the invoice is issued by itself; a refund can cancel it.
+
+```ts
+const { data: plataformas } = await arquivix.integrations.listProviders();
+const { data: conexao } = await arquivix.integrations.connections.create({
+  companyId,
+  provider: "mercadopago",
+  environment: "test",
+  credentials: { accessToken: process.env.MP_ACCESS_TOKEN! },
+});
+// conexao.webhookUrl goes into the platform; conexao.secrets come only in this answer.
+// Fields marked afterUrl (the signature Mercado Pago shows after you save the URL) go in later:
+await arquivix.integrations.connections.updateCredentials(conexao!.id, { webhookSigningSecret: process.env.MP_SIGNING_SECRET! });
+await arquivix.integrations.connections.activate(conexao!.id);
+```
+
+CLI: `arquivix integrations providers`, `arquivix integrations list`, `arquivix integrations connect --company <id> --provider mercadopago --credentials credenciais.json` (a JSON object; `-` reads stdin, so the keys stay out of the shell history) and `arquivix integrations disconnect <id> --yes` (for good: a new connection is needed afterwards).
+
 ### Push notices (signed-in person)
 
 `devices` and `notificationPreferences` belong to a person signed in to the app: called with an API key the API answers `403 ERROR_USER_REQUIRED`. Sending stays off until the platform turns it on.
@@ -416,6 +436,7 @@ arquivix invoices mark-paid <id>
 arquivix email-preferences set --das-mei-reminder off
 arquivix companies payment-reminder set <id> --enabled on --days 3
 arquivix external-invoices list --direction received
+arquivix integrations connect --company <id> --provider asaas --credentials credenciais.json
 arquivix webhooks deliveries stats --hours 24
 arquivix credits balance
 arquivix credits preview --units 10

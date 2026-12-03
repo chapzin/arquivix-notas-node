@@ -111,6 +111,26 @@ const { data: visao } = await arquivix.invoices.overview({ period: "30d", source
 
 No CLI: `arquivix external-invoices list --company <id> --direction issued --year 2026` e `arquivix external-invoices get <id>`.
 
+## Plataformas de venda (venda paga, nota emitida)
+
+Conecte a empresa à plataforma onde ela vende (Mercado Pago, Asaas, Eduzz, Hotmart, Kiwify, Stripe e outras: `listProviders` traz a lista atual e as credenciais que cada uma pede). Quando a venda é paga, a nota sai sozinha; o reembolso pode cancelá-la.
+
+```ts
+const { data: plataformas } = await arquivix.integrations.listProviders();
+const { data: conexao } = await arquivix.integrations.connections.create({
+  companyId: empresaId,
+  provider: "mercadopago",
+  environment: "test",
+  credentials: { accessToken: process.env.MP_ACCESS_TOKEN! },
+});
+// conexao.webhookUrl vai na plataforma; conexao.secrets só vêm nesta resposta.
+// Campos afterUrl (a assinatura que o Mercado Pago mostra depois de salvar a URL) entram depois:
+await arquivix.integrations.connections.updateCredentials(conexao!.id, { webhookSigningSecret: process.env.MP_SIGNING_SECRET! });
+await arquivix.integrations.connections.activate(conexao!.id);
+```
+
+No CLI: `arquivix integrations providers`, `arquivix integrations list`, `arquivix integrations connect --company <id> --provider mercadopago --credentials credenciais.json` (um objeto JSON; `-` lê da entrada padrão, assim as chaves não ficam no histórico do shell) e `arquivix integrations disconnect <id> --yes` (definitivo: depois é preciso criar outra conexão).
+
 ## Avisos no celular (pessoa logada)
 
 `devices` e `notificationPreferences` pertencem a uma pessoa logada no app: com chave de API a resposta é `403 ERROR_USER_REQUIRED`. O envio fica desligado até a plataforma ligar.

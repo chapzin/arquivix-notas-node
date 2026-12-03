@@ -14,6 +14,7 @@ Follows the public API contract of `spec/openapi.json` (146 operations; `info.ve
 - CLI: `companies payment-reminder get|set`, `external-invoices list|get`, `companies pix-key get|set|remove`, `invoices pix`, `invoices mark-paid|unmark-paid` and `email-preferences get|set --das-mei-reminder on|off`.
 - `ExplainedError` (invoice `explainedError`): `tela` (the panel screen where the field is fixed: `nota.cliente`, `nota.servico`, `nota.data`, `empresa`, `empresa.numeracao`, `empresa.certificado` or null) and `onde_corrigir` (where to fix it, in plain Portuguese); `acao` may be `falar_com_suporte`.
 - `RevenueSummary.limite_base` (`producao`): the limit fields count only production (`live`) notes.
+- CLI: `integrations providers|list|connect|disconnect`. `connect` reads the credentials from a JSON file (`--credentials`, `-` for stdin) and shows the webhook URL and the secrets that come only once; `disconnect` asks for `--yes`.
 
 ### Docs
 

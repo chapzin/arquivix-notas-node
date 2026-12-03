@@ -11,6 +11,7 @@ import { registerEmailPreferences } from "./commands/email-preferences";
 import { registerExternalInvoices } from "./commands/external-invoices";
 import { registerHealth } from "./commands/health";
 import { registerImports } from "./commands/imports";
+import { registerIntegrations } from "./commands/integrations";
 import { registerInvoices } from "./commands/invoices";
 import { registerSchedules } from "./commands/schedules";
 import { registerWebhooks } from "./commands/webhooks";
@@ -92,6 +93,7 @@ export function createProgram(): Command {
 	registerAccountantPackage(program);
 	registerEmailPreferences(program);
 	registerExternalInvoices(program);
+	registerIntegrations(program);
 
 	return program;
 }
