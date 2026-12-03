@@ -7,7 +7,7 @@ import type {
 
 /**
  * Push notices a person wants (`/notification-preferences`). Signed-in person only: an API key gets
- * `403 USER_REQUIRED`.
+ * `403 ERROR_USER_REQUIRED`.
  */
 export class NotificationPreferencesResource {
 	constructor(private readonly http: HttpTransport) {}

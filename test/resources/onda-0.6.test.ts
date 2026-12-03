@@ -81,11 +81,11 @@ describe("payment reminder", () => {
 
 	it("brings the validation error code", async () => {
 		const { arquivix } = setup(
-			{ code: "PAYMENT_REMINDER_DAYS_INVALID", message: "1 a 30 dias." },
+			{ code: "ERROR_PAYMENT_REMINDER_DAYS_INVALID", message: "1 a 30 dias." },
 			422,
 		);
 		const got = await arquivix.companies.setPaymentReminder(ID, { daysAfterIssue: 40 });
-		expect(got.error?.code).toBe("PAYMENT_REMINDER_DAYS_INVALID");
+		expect(got.error?.code).toBe("ERROR_PAYMENT_REMINDER_DAYS_INVALID");
 	});
 });
 
@@ -108,10 +108,13 @@ describe("devices and notification preferences", () => {
 		expect(seen[0]?.body).toEqual({ token: "fcm-token", platform: "android" });
 	});
 
-	it("an API key gets USER_REQUIRED", async () => {
-		const { arquivix } = setup({ code: "USER_REQUIRED", message: "Only a signed-in person." }, 403);
+	it("an API key gets ERROR_USER_REQUIRED", async () => {
+		const { arquivix } = setup(
+			{ code: "ERROR_USER_REQUIRED", message: "Only a signed-in person." },
+			403,
+		);
 		const got = await arquivix.notificationPreferences.get();
-		expect(got.error?.code).toBe("USER_REQUIRED");
+		expect(got.error?.code).toBe("ERROR_USER_REQUIRED");
 	});
 
 	it("updates only the push notices sent", async () => {
@@ -159,16 +162,16 @@ describe("external invoices", () => {
 		expect(one.seen[0]?.url.pathname).toBe(`/v1/external-invoices/${ID}`);
 	});
 
-	it("cancelling an external note answers EXTERNAL_INVOICE_READ_ONLY", async () => {
+	it("cancelling an external note answers ERROR_EXTERNAL_INVOICE_READ_ONLY", async () => {
 		const { arquivix } = setup(
-			{ code: "EXTERNAL_INVOICE_READ_ONLY", message: "Imported read only." },
+			{ code: "ERROR_EXTERNAL_INVOICE_READ_ONLY", message: "Imported read only." },
 			409,
 		);
 		const got = await arquivix.invoices.cancel(ID, {
 			reason: "OTHER",
 			description: "Cancelamento de teste da nota",
 		} as never);
-		expect(got.error?.code).toBe("EXTERNAL_INVOICE_READ_ONLY");
+		expect(got.error?.code).toBe("ERROR_EXTERNAL_INVOICE_READ_ONLY");
 	});
 
 	it("overview takes source and revenue summary takes origem", async () => {

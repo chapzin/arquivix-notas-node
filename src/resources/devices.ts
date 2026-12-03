@@ -4,7 +4,7 @@ import type { Device, DeviceRegisterParams } from "../types/receivables";
 
 /**
  * Phones that get push notices (`/devices`). They belong to a signed-in person: called with an API key
- * the API answers `403 USER_REQUIRED`.
+ * the API answers `403 ERROR_USER_REQUIRED`.
  */
 export class DevicesResource {
 	constructor(private readonly http: HttpTransport) {}

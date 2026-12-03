@@ -95,14 +95,14 @@ const { data: lembrete } = await arquivix.companies.setPaymentReminder(empresaId
   daysAfterIssue: 5,
   replyTo: "financeiro@empresa.com.br",
 });
-// erros PAYMENT_REMINDER_DAYS_INVALID e PAYMENT_REMINDER_REPLY_TO_INVALID
+// erros ERROR_PAYMENT_REMINDER_DAYS_INVALID e ERROR_PAYMENT_REMINDER_REPLY_TO_INVALID
 ```
 
 No CLI: `arquivix companies payment-reminder get <id>` e `arquivix companies payment-reminder set <id> --enabled on --days 5 --reply-to owner`.
 
 ## Notas externas (só leitura)
 
-NFS-e que a empresa emitiu fora do Arquivix Notas, ou recebeu como tomadora, importadas só para leitura do portal nacional. Não gastam crédito; cancelar ou substituir uma delas responde `409 EXTERNAL_INVOICE_READ_ONLY`.
+NFS-e que a empresa emitiu fora do Arquivix Notas, ou recebeu como tomadora, importadas só para leitura do portal nacional. Não gastam crédito; cancelar ou substituir uma delas responde `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
 
 ```ts
 const { data: pagina } = await arquivix.externalInvoices.list({ companyId: empresaId, direction: "issued", year: 2026 });
@@ -113,7 +113,7 @@ No CLI: `arquivix external-invoices list --company <id> --direction issued --yea
 
 ## Avisos no celular (pessoa logada)
 
-`devices` e `notificationPreferences` pertencem a uma pessoa logada no app: com chave de API a resposta é `403 USER_REQUIRED`. O envio fica desligado até a plataforma ligar.
+`devices` e `notificationPreferences` pertencem a uma pessoa logada no app: com chave de API a resposta é `403 ERROR_USER_REQUIRED`. O envio fica desligado até a plataforma ligar.
 
 ```ts
 const { data: aparelho } = await arquivix.devices.register({ token: tokenFcm, platform: "android" });

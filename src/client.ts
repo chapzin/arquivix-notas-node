@@ -39,7 +39,7 @@ export class Arquivix {
 	readonly credits: CreditsResource;
 	readonly cte: CteResource;
 	readonly customers: CustomersResource;
-	/** Signed-in person only: an API key gets `403 USER_REQUIRED`. */
+	/** Signed-in person only: an API key gets `403 ERROR_USER_REQUIRED`. */
 	readonly devices: DevicesResource;
 	readonly emailPreferences: EmailPreferencesResource;
 	readonly externalInvoices: ExternalInvoicesResource;
@@ -48,7 +48,7 @@ export class Arquivix {
 	readonly imports: ImportsResource;
 	readonly integrations: IntegrationsResource;
 	readonly invoices: InvoicesResource;
-	/** Signed-in person only: an API key gets `403 USER_REQUIRED`. */
+	/** Signed-in person only: an API key gets `403 ERROR_USER_REQUIRED`. */
 	readonly notificationPreferences: NotificationPreferencesResource;
 	readonly plans: PlansResource;
 	readonly schedules: SchedulesResource;

@@ -260,14 +260,14 @@ const { data: reminder } = await arquivix.companies.setPaymentReminder(companyId
   daysAfterIssue: 5,
   replyTo: "financeiro@empresa.com.br",
 });
-// reminder.enabledAt, reminder.maxReminders (2); errors PAYMENT_REMINDER_DAYS_INVALID, PAYMENT_REMINDER_REPLY_TO_INVALID
+// reminder.enabledAt, reminder.maxReminders (2); errors ERROR_PAYMENT_REMINDER_DAYS_INVALID, ERROR_PAYMENT_REMINDER_REPLY_TO_INVALID
 ```
 
 CLI: `arquivix companies payment-reminder get <id>` and `arquivix companies payment-reminder set <id> --enabled on --days 5 --reply-to owner`.
 
 ### External invoices (read only)
 
-NFS-e the company issued outside Arquivix Notas, or received as taker, imported read only from the national portal. They never use credits; cancelling or replacing one answers `409 EXTERNAL_INVOICE_READ_ONLY`.
+NFS-e the company issued outside Arquivix Notas, or received as taker, imported read only from the national portal. They never use credits; cancelling or replacing one answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
 
 ```ts
 const { data: page } = await arquivix.externalInvoices.list({ companyId, direction: "issued", year: 2026 });
@@ -280,7 +280,7 @@ CLI: `arquivix external-invoices list --company <id> --direction issued --year 2
 
 ### Push notices (signed-in person)
 
-`devices` and `notificationPreferences` belong to a person signed in to the app: called with an API key the API answers `403 USER_REQUIRED`. Sending stays off until the platform turns it on.
+`devices` and `notificationPreferences` belong to a person signed in to the app: called with an API key the API answers `403 ERROR_USER_REQUIRED`. Sending stays off until the platform turns it on.
 
 ```ts
 const { data: device } = await arquivix.devices.register({ token: fcmToken, platform: "android" });

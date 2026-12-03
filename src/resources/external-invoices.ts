@@ -15,7 +15,7 @@ function listQuery(params: ExternalInvoiceListParams): Query {
 
 /**
  * NFS-e imported read only from the national portal (`/external-invoices`), newest first. They never
- * use credits; cancelling or replacing one answers `409 EXTERNAL_INVOICE_READ_ONLY`.
+ * use credits; cancelling or replacing one answers `409 ERROR_EXTERNAL_INVOICE_READ_ONLY`.
  */
 export class ExternalInvoicesResource {
 	constructor(private readonly http: HttpTransport) {}
