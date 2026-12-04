@@ -68,6 +68,8 @@ export interface Applicability {
 	customerRequired: boolean;
 	federalWithholding: Obligation;
 	ibs: Obligation;
+	/** Simples Nacional only, with SIMPLES_INSS_WITHHOLDING_ENABLED: 11% INSS withheld by a CNPJ customer of an Anexo IV labour assignment or contract work (IN RFB 2.110/2022, art. 166). */
+	inssWithholding?: Obligation;
 	iss: Obligation;
 	issWithheld: Obligation;
 	legalReferences: Array<string>;
@@ -482,6 +484,43 @@ export interface CreateServiceTaxProfile {
 	effectiveFrom: string;
 	effectiveUntil?: string | null;
 	incidenceMunicipalityCode?: string | null;
+	/** Simples Nacional Anexo IV only: the service is provided by labour assignment or contract work (IN RFB 2.110/2022, arts. 108 and 109), so the CNPJ customer withholds 11% INSS. Defaults to NONE. */
+	inssWithholding?: "NONE" | "LABOR_ASSIGNMENT" | "CONTRACT_WORK";
+	/** Inciso of IN RFB 2.110/2022, art. 111 (ART111_I..VI) or art. 112 (ART112_I..XXIV). Contract work accepts only art. 111. */
+	inssWithholdingService?:
+		| "ART111_I"
+		| "ART111_II"
+		| "ART111_III"
+		| "ART111_IV"
+		| "ART111_V"
+		| "ART111_VI"
+		| "ART112_I"
+		| "ART112_II"
+		| "ART112_III"
+		| "ART112_IV"
+		| "ART112_V"
+		| "ART112_VI"
+		| "ART112_VII"
+		| "ART112_VIII"
+		| "ART112_IX"
+		| "ART112_X"
+		| "ART112_XI"
+		| "ART112_XII"
+		| "ART112_XIII"
+		| "ART112_XIV"
+		| "ART112_XV"
+		| "ART112_XVI"
+		| "ART112_XVII"
+		| "ART112_XVIII"
+		| "ART112_XIX"
+		| "ART112_XX"
+		| "ART112_XXI"
+		| "ART112_XXII"
+		| "ART112_XXIII"
+		| "ART112_XXIV"
+		| null;
+	/** Waiver declared by the provider to the customer (IN RFB 2.110/2022, art. 115, II or III). Defaults to NONE. */
+	inssWithholdingWaiver?: "NONE" | "ART115_II" | "ART115_III";
 	issRate?: string | null;
 	issTaxation?: "NORMAL" | "FIXED" | "EXEMPT" | null;
 	issWithholdingDefault?: boolean;
@@ -1280,6 +1319,10 @@ export interface Invoice {
 	nfseNumber: number | null;
 	/** When the issuer marked the note as paid. Set by hand (POST /v1/invoices/{id}/paid); there is no automatic reconciliation of the Pix */
 	paidAt?: string | null;
+	/** When the customer should pay, told by the issuer (PUT /v1/invoices/{id}/payment-terms). The payment reminder counts its days from this date when it is set */
+	paymentDueDate?: string | null;
+	/** The payment reminder of this note: true or false overrides the company setting, null follows it */
+	paymentReminder?: boolean | null;
 	/** What the national portal reported after authorization (customer rejected the invoice, or the portal blocked it). */
 	portalFlag?: "taker_rejected" | "blocked" | null;
 	scheduledFor?: string | null;
@@ -1457,11 +1500,23 @@ export interface InvoiceOverview {
 }
 
 export interface InvoicePix {
-	/** Amount inside the code, in reais: the net receivable of the note (after withheld taxes). */
+	/** Amount inside the code, in reais: what the customer pays per the authorized NFS-e (vTotNF, else vLiq: the value of the note minus the discount and the withheld taxes; from 2027 IBS and CBS are added on top). */
 	amount: number | null;
-	/** Static Pix BR Code (EMV) of the net amount of the note, with `NFSe<number>` as reference. Null when the company has no Pix key, the note is not authorized or it is already marked paid. */
+	/** Static Pix BR Code (EMV) of what the customer pays according to the authorized NFS-e, with `NFSe<number>` as reference. Null when the company has no Pix key, the note is not authorized, it is already marked paid, or the amount is in doubt (`unavailable`). */
 	copiaECola: string | null;
 	invoiceId: string;
+	unavailable: {
+		code:
+			| "WITHHOLDING_NOT_ALLOWED_FOR_REGIME"
+			| "UNKNOWN_REGIME_WITH_WITHHOLDING"
+			| "ISS_WITHHELD_WITHOUT_AMOUNT"
+			| "ISS_WITHHELD_BY_INTERMEDIARY"
+			| "CALCULATION_INCONSISTENT"
+			| "NET_DIFFERS_FROM_NFSE"
+			| "AMOUNT_NOT_POSITIVE";
+		/** Why the note goes without a Pix, in Portuguese, for the issuer. */
+		message: string;
+	} | null;
 }
 
 export interface InvoiceReviewResult {
@@ -2141,6 +2196,8 @@ export interface OverviewCounts {
 	paid: number;
 	/** Queued and processing notes of every type. */
 	processing: number;
+	/** Authorized NFS-e issued here and not marked paid yet (`paidAt` null): what is still to receive. List them with `GET /invoices?payment=receivable`. */
+	receivable: number;
 	/** Rejected (NF-e also denied). */
 	rejected: number;
 	/** Authorized NFS-e whose public link the customer already opened (`viewedAt`). */
@@ -2660,6 +2717,43 @@ export interface ServiceTaxProfile {
 	effectiveUntil: string | null;
 	id: string;
 	incidenceMunicipalityCode: string | null;
+	/** Simples Nacional Anexo IV only: labour assignment or contract work (IN RFB 2.110/2022, arts. 108 and 109) withheld 11% INSS by a CNPJ customer. */
+	inssWithholding: "NONE" | "LABOR_ASSIGNMENT" | "CONTRACT_WORK";
+	/** Inciso of IN RFB 2.110/2022, art. 111 or 112 (exhaustive lists, art. 113). */
+	inssWithholdingService:
+		| "ART111_I"
+		| "ART111_II"
+		| "ART111_III"
+		| "ART111_IV"
+		| "ART111_V"
+		| "ART111_VI"
+		| "ART112_I"
+		| "ART112_II"
+		| "ART112_III"
+		| "ART112_IV"
+		| "ART112_V"
+		| "ART112_VI"
+		| "ART112_VII"
+		| "ART112_VIII"
+		| "ART112_IX"
+		| "ART112_X"
+		| "ART112_XI"
+		| "ART112_XII"
+		| "ART112_XIII"
+		| "ART112_XIV"
+		| "ART112_XV"
+		| "ART112_XVI"
+		| "ART112_XVII"
+		| "ART112_XVIII"
+		| "ART112_XIX"
+		| "ART112_XX"
+		| "ART112_XXI"
+		| "ART112_XXII"
+		| "ART112_XXIII"
+		| "ART112_XXIV"
+		| null;
+	/** Waiver of IN RFB 2.110/2022, art. 115, II or III, declared by the provider. */
+	inssWithholdingWaiver: "NONE" | "ART115_II" | "ART115_III";
 	issRate: string | null;
 	issTaxation: "NORMAL" | "FIXED" | "EXEMPT" | null;
 	issWithholdingDefault: boolean;
@@ -2692,6 +2786,13 @@ export interface SetPaymentReminder {
 	enabled?: boolean;
 	/** Where the customer's reply goes. null uses the e-mail of the account owner. */
 	replyTo?: string | null;
+}
+
+export interface SetPaymentTerms {
+	/** Due date of the note (YYYY-MM-DD, not before the issue and at most a year ahead). With it, the payment reminder counts the days from the due date instead of the issue. null removes it. */
+	dueDate: string | null;
+	/** Payment reminder of this note: true sends it even with the company reminder off, false never sends it, null follows the company setting. */
+	reminder: boolean | null;
 }
 
 export interface SetPixKey {
@@ -2830,6 +2931,43 @@ export interface UpdateServiceTaxProfile {
 	effectiveFrom?: string;
 	effectiveUntil?: string | null;
 	incidenceMunicipalityCode?: string | null;
+	/** Simples Nacional Anexo IV only: the service is provided by labour assignment or contract work (IN RFB 2.110/2022, arts. 108 and 109), so the CNPJ customer withholds 11% INSS. Defaults to NONE. */
+	inssWithholding?: "NONE" | "LABOR_ASSIGNMENT" | "CONTRACT_WORK";
+	/** Inciso of IN RFB 2.110/2022, art. 111 (ART111_I..VI) or art. 112 (ART112_I..XXIV). Contract work accepts only art. 111. */
+	inssWithholdingService?:
+		| "ART111_I"
+		| "ART111_II"
+		| "ART111_III"
+		| "ART111_IV"
+		| "ART111_V"
+		| "ART111_VI"
+		| "ART112_I"
+		| "ART112_II"
+		| "ART112_III"
+		| "ART112_IV"
+		| "ART112_V"
+		| "ART112_VI"
+		| "ART112_VII"
+		| "ART112_VIII"
+		| "ART112_IX"
+		| "ART112_X"
+		| "ART112_XI"
+		| "ART112_XII"
+		| "ART112_XIII"
+		| "ART112_XIV"
+		| "ART112_XV"
+		| "ART112_XVI"
+		| "ART112_XVII"
+		| "ART112_XVIII"
+		| "ART112_XIX"
+		| "ART112_XX"
+		| "ART112_XXI"
+		| "ART112_XXII"
+		| "ART112_XXIII"
+		| "ART112_XXIV"
+		| null;
+	/** Waiver declared by the provider to the customer (IN RFB 2.110/2022, art. 115, II or III). Defaults to NONE. */
+	inssWithholdingWaiver?: "NONE" | "ART115_II" | "ART115_III";
 	issRate?: string | null;
 	issTaxation?: "NORMAL" | "FIXED" | "EXEMPT" | null;
 	issWithholdingDefault?: boolean;

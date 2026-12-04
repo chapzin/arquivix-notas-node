@@ -34,7 +34,7 @@ import type {
 	NfeValidation,
 } from "../types/nfe";
 import type { ProductCalculateRequest, ProductCalculation } from "../types/openapi";
-import type { InvoicePix } from "../types/receivables";
+import type { InvoicePix, PaymentTermsParams } from "../types/receivables";
 import type { Schedule } from "../types/schedule";
 import { InvoiceInutilizationsResource } from "./invoice-inutilizations";
 
@@ -287,7 +287,10 @@ export class InvoicesResource {
 		});
 	}
 
-	/** Static Pix of the net amount of an authorized note (key of the company, no reconciliation). */
+	/**
+	 * Static Pix of an authorized note (key of the company, no reconciliation): the amount the customer
+	 * pays by the authorized NFS-e, or `unavailable` when it is in doubt.
+	 */
 	pix(id: string): Promise<Result<InvoicePix>> {
 		return this.http.request<InvoicePix>({
 			method: "GET",
@@ -300,6 +303,19 @@ export class InvoicesResource {
 		return this.http.request<Invoice>({
 			method: "POST",
 			path: `/invoices/${encodeURIComponent(id)}/paid`,
+		});
+	}
+
+	/**
+	 * Due date (`dueDate`, YYYY-MM-DD) and payment reminder (`reminder`) of an authorized NFS-e; send
+	 * both, null clears. `409 ERROR_INVOICE_NOT_PAYABLE` when not authorized;
+	 * `422 ERROR_PAYMENT_DUE_DATE_INVALID` for a date before the issue or more than a year ahead.
+	 */
+	setPaymentTerms(id: string, params: PaymentTermsParams): Promise<Result<Invoice>> {
+		return this.http.request<Invoice>({
+			method: "PUT",
+			path: `/invoices/${encodeURIComponent(id)}/payment-terms`,
+			body: params,
 		});
 	}
 
@@ -362,6 +378,7 @@ export class InvoicesResource {
 			to: params.to,
 			externalId: params.externalId,
 			customerTaxId: params.customerTaxId,
+			payment: params.payment,
 			limit: params.limit,
 			cursor: params.cursor,
 		};

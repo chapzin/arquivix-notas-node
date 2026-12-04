@@ -66,7 +66,12 @@ describe("Pix key of the company", () => {
 
 describe("Pix and payment of a note", () => {
 	it("reads the static Pix code", async () => {
-		const pix: InvoicePix = { invoiceId: ID, copiaECola: "00020126...6304ABCD", amount: 950.5 };
+		const pix: InvoicePix = {
+			invoiceId: ID,
+			copiaECola: "00020126...6304ABCD",
+			amount: 950.5,
+			unavailable: null,
+		};
 		const { arquivix, seen } = setup({ data: pix });
 		const { data } = await arquivix.invoices.pix(ID);
 		expect(data?.amount).toBe(950.5);

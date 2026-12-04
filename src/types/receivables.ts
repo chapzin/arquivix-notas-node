@@ -8,6 +8,7 @@ import type {
 	PixKey as PixKeySchema,
 	RegisterDevice,
 	SetPaymentReminder,
+	SetPaymentTerms,
 	SetPixKey,
 	UpdateEmailPreferences,
 	UpdateNotificationPreferences,
@@ -19,8 +20,16 @@ import type {
  */
 export type PixKey = PixKeySchema;
 export type PixKeySetParams = SetPixKey;
-/** Static Pix BR Code of the net amount of an authorized note; `copiaECola` is null when there is nothing to pay. */
+/**
+ * Static Pix BR Code of an authorized note, with what the customer pays according to the authorized
+ * NFS-e. `copiaECola` is null when there is nothing to pay, or when `unavailable` says why the note
+ * goes without a Pix (the amount is in doubt).
+ */
 export type InvoicePix = InvoicePixSchema;
+/** Why a note goes without a Pix: `code` (open string) and `message` in Portuguese, for the issuer. */
+export type InvoicePixUnavailable = NonNullable<InvoicePixSchema["unavailable"]>;
+/** Due date (YYYY-MM-DD) and payment reminder of a note; send both, null clears. */
+export type PaymentTermsParams = SetPaymentTerms;
 export type EmailPreferences = EmailPreferencesSchema;
 export type EmailPreferencesUpdateParams = UpdateEmailPreferences;
 

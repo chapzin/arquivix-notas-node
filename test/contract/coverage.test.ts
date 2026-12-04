@@ -339,6 +339,10 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 	invoices_getPix: { call: (c) => c.invoices.pix(P), params: { id: P } },
 	invoices_markPaid: { call: (c) => c.invoices.markPaid(P), params: { id: P } },
 	invoices_unmarkPaid: { call: (c) => c.invoices.unmarkPaid(P), params: { id: P } },
+	invoices_setPaymentTerms: {
+		call: (c) => c.invoices.setPaymentTerms(P, { dueDate: "2026-12-20", reminder: null }),
+		params: { id: P },
+	},
 	companies_getPaymentReminder: {
 		call: (c) => c.companies.getPaymentReminder(P),
 		params: { id: P },
@@ -439,9 +443,9 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 };
 
 describe("contract coverage", () => {
-	it("targets the contract 0.6.0 with 146 operations", () => {
-		expect(spec.info.version).toBe("0.6.0");
-		expect(operations).toHaveLength(146);
+	it("targets the contract 0.7.0 with 147 operations", () => {
+		expect(spec.info.version).toBe("0.7.0");
+		expect(operations).toHaveLength(147);
 	});
 
 	it("maps every operationId of the contract, and nothing else", () => {

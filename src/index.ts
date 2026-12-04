@@ -91,16 +91,19 @@ export type {
 	ExternalInvoice,
 	ExternalInvoiceListParams,
 	InvoicePix,
+	InvoicePixUnavailable,
 	NotificationPreferences,
 	NotificationPreferencesUpdateParams,
 	PaymentReminder,
 	PaymentReminderSetParams,
+	PaymentTermsParams,
 	PixKey,
 	PixKeySetParams,
 } from "./types/receivables";
 export type { ExplainedError, Pendency } from "./types/openapi";
 export {
 	INVOICE_CANCELLATION_REASONS,
+	INVOICE_PAYMENT_FILTERS,
 	type CalculatedTax,
 	type CalculatedTaxAmount,
 	type Invoice,
@@ -121,6 +124,7 @@ export {
 	type InvoiceForeignCustomer,
 	type InvoiceImmediateCreateParams,
 	type InvoiceListParams,
+	type InvoicePaymentFilter,
 	type InvoiceOptionsInput,
 	type InvoiceOverview,
 	type InvoicePackageSummary,

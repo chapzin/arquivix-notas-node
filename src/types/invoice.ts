@@ -92,6 +92,9 @@ export type InvoicePackageSummary = PackageSummary;
 export type CalculatedTax = "iss" | "cbs" | "ibsState" | "ibsTotal" | "ibsCity";
 export type CalculatedTaxAmount = TaxAmount;
 
+export const INVOICE_PAYMENT_FILTERS = ["receivable", "viewed", "paid"] as const;
+export type InvoicePaymentFilter = (typeof INVOICE_PAYMENT_FILTERS)[number];
+
 export interface InvoiceListParams {
 	/** `nfse` (default), `nfe`, `nfce` or `all` (every type in one summary shape). */
 	type?: "nfse" | "nfe" | "nfce" | "all";
@@ -104,6 +107,8 @@ export interface InvoiceListParams {
 	externalId?: string;
 	/** CPF (11 digits) or CNPJ (14 digits) of the customer, digits only. */
 	customerTaxId?: string;
+	/** NFS-e only: `receivable` (not paid yet), `viewed` (not paid, link opened) or `paid`. */
+	payment?: InvoicePaymentFilter;
 	limit?: number;
 	cursor?: string;
 }
