@@ -11,7 +11,7 @@
 
 Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Pix: each note carries a static Pix with the company key; there is no automatic reconciliation and a note is marked paid by hand. Em português: [README.pt-BR.md](README.pt-BR.md).
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.6.0, 146 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.7.0, 147 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
 
 ## Install
 
@@ -233,15 +233,21 @@ const { data } = await arquivix.serviceCodes.suggest("criação de sites", { com
 
 ### Receive by Pix
 
-Save the company Pix key once: every authorized note then carries a static Pix (BR Code) of its net amount. The Pix is static, by the company key: there is no automatic reconciliation, and a note is marked paid by hand. A key that is not the company CNPJ needs `declaredByOwner: true`.
+Save the company Pix key once: every authorized note then carries a static Pix (BR Code) of what the customer pays according to the authorized NFS-e. When that amount is in doubt the note goes without a Pix and `pix.unavailable` says why (`code`, `message`). The Pix is static, by the company key: there is no automatic reconciliation, and a note is marked paid by hand. A key that is not the company CNPJ needs `declaredByOwner: true`.
 
 ```ts
 const { data: key } = await arquivix.companies.setPixKey(companyId, { type: "cnpj", key: "12345678000195" });
 const { data: pix } = await arquivix.invoices.pix(invoiceId); // pix.copiaECola, pix.amount
 await arquivix.invoices.markPaid(invoiceId); // paidAt; unmarkPaid undoes it
+
+// Due date and reminder of one note (send both; null clears, reminder null follows the company)
+await arquivix.invoices.setPaymentTerms(invoiceId, { dueDate: "2026-12-20", reminder: true });
+// Notes still to receive: payment "receivable", "viewed" (link opened) or "paid"
+const { data: toReceive } = await arquivix.invoices.list({ payment: "receivable" });
+// overview: counts.receivable
 ```
 
-CLI: `arquivix companies pix-key get|set|remove <id>` (`set --type cnpj --key 12345678000195`), `arquivix invoices pix <id>`, `arquivix invoices mark-paid|unmark-paid <id>`.
+CLI: `arquivix companies pix-key get|set|remove <id>` (`set --type cnpj --key 12345678000195`), `arquivix invoices pix <id>`, `arquivix invoices mark-paid|unmark-paid <id>`, `arquivix invoices payment-terms <id> --due-date 2026-12-20|none --reminder on|off|company`, `arquivix invoices list --payment receivable`.
 
 ### E-mail preferences
 
@@ -384,7 +390,7 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-Every one of the 146 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
+Every one of the 147 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
 
 | Resource | Methods |
 | --- | --- |
@@ -396,7 +402,7 @@ Every one of the 146 operations of the contract has a method (`test/contract/cov
 | `arquivix.companies.serviceTaxProfiles` | `list`, `create`, `update`, `remove`, `approve` |
 | `arquivix.companies.serviceFavorites` | `list`, `create`, `remove` |
 | `arquivix.certificates` | `upload`, `list`, `remove`, `procurador` |
-| `arquivix.invoices` | `create`, `createBatch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `getByExternalId`, `validate`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `inutilizations.*` (`create`, `list`, `iterate`, `xml`), `pix`, `markPaid`, `unmarkPaid` |
+| `arquivix.invoices` | `create`, `createBatch`, `calculate`, `list`, `iterate`, `get`, `events`, `pdf`, `xml`, `downloadUrl`, `sendEmail`, `cancel`, `substitute`, `overview`, `review`, `getByExternalId`, `validate`, `resubmit`, `correct`, `discard`, `sync`, `eventXml`, `numbering`, `numberGaps`, `inutilizations.*` (`create`, `list`, `iterate`, `xml`), `pix`, `markPaid`, `unmarkPaid`, `setPaymentTerms` |
 | `arquivix.cte` | `create`, `list`, `iterate`, `get`, `events`, `readiness`, `resubmit`, `sync`, `cancel`, `correct`, `discard`, `pdf`, `xml`, `eventXml` |
 | `arquivix.customers` | `search`, `iterate`, `get`, `update`, `remove` |
 | `arquivix.cnpj` | `lookup` |
@@ -434,6 +440,8 @@ arquivix invoices cancel <id> --reason issue_error --description "Wrong amount o
 arquivix companies pix-key set <id> --type cnpj --key 12345678000195
 arquivix invoices pix <id>
 arquivix invoices mark-paid <id>
+arquivix invoices payment-terms <id> --due-date 2026-12-20 --reminder company
+arquivix invoices list --payment receivable
 arquivix email-preferences set --das-mei-reminder off
 arquivix companies payment-reminder set <id> --enabled on --days 3
 arquivix external-invoices list --direction received

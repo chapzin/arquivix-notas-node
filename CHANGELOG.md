@@ -1,15 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-04)
+
+Follows the public API contract of `spec/openapi.json` (147 operations; `info.version` 0.7.0).
 
 ### Added
 
+- `invoices.setPaymentTerms(id, { dueDate, reminder })` (`PUT /invoices/{id}/payment-terms`): due date (YYYY-MM-DD) and payment reminder of one authorized NFS-e; send both, null clears (`reminder` null follows the company). Type `PaymentTermsParams`. Errors `409 ERROR_INVOICE_NOT_PAYABLE` and `422 ERROR_PAYMENT_DUE_DATE_INVALID`.
+- `Invoice.paymentDueDate` and `Invoice.paymentReminder`.
+- `invoices.list|iterate` take `payment` (`receivable`, `viewed`, `paid`; `INVOICE_PAYMENT_FILTERS`, type `InvoicePaymentFilter`); the overview carries `counts.receivable`.
+- `InvoicePix.unavailable` (`{ code, message }` or null, type `InvoicePixUnavailable`): why the note goes without a Pix. The Pix amount is now what the customer pays by the authorized NFS-e.
+- `ServiceTaxProfile.inssWithholding`, `inssWithholdingService` and `inssWithholdingWaiver` (11% INSS withheld in Simples Nacional Anexo IV), also accepted when creating or updating a profile; `Applicability.inssWithholding`.
+- CLI: `invoices payment-terms <id> --due-date YYYY-MM-DD|none --reminder on|off|company`, `invoices list --payment receivable|viewed|paid`; `invoices pix` tells why a note has no Pix.
 - `RevenueSummary.proximo_das`: the next DAS-MEI of a MEI (`vencimento` YYYY-MM-DD, `competencia` YYYY-MM, `adiado_por` `sábado` | `domingo` | `feriado nacional` | null). Always present; null outside the MEI.
 - CLI: `companies revenue-summary` prints the next DAS-MEI (due date, competência and why it moved from the 20th).
 
 ### Changed
 
-- `spec/openapi.json` follows the API contract again (`info.version` 0.6.0): `MunicipalityAgreement.status` may be `no_national_issuer` (the municipality is not set up for the national issuers, E0039), and the descriptions of `InvoiceCalculation.pendencias` and `MunicipalityAgreement.status` were updated. The SDK passes any status it does not know through unchanged.
+- `spec/openapi.json` follows the API contract 0.7.0; before it, the 0.6.0 regeneration: `MunicipalityAgreement.status` may be `no_national_issuer` (the municipality is not set up for the national issuers, E0039), and the descriptions of `InvoiceCalculation.pendencias` and `MunicipalityAgreement.status` were updated. The SDK passes any status it does not know through unchanged.
 
 ## 0.6.0 (2026-12-03)
 

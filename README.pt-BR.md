@@ -4,7 +4,7 @@
 
 Situação: a NFS-e está em produção. NF-e, NFC-e e CT-e funcionam por enquanto só em homologação (teste); a produção vem em breve. Regimes: MEI e Simples Nacional. Pix: estático pela chave da empresa, sem conciliação automática; a nota é marcada como paga à mão.
 
-Contrato: OpenAPI 0.6.0, 146 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método (`test/contract/coverage.test.ts` confere). A lista completa de recursos e métodos está no [README.md](README.md#resources).
+Contrato: OpenAPI 0.7.0, 147 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método (`test/contract/coverage.test.ts` confere). A lista completa de recursos e métodos está no [README.md](README.md#resources).
 
 ## Instalação
 
@@ -68,15 +68,21 @@ const { data } = await arquivix.serviceCodes.suggest("criação de sites", { com
 
 ## Receber por Pix
 
-Cadastre a chave Pix da empresa uma vez: toda nota autorizada passa a levar um Pix estático (BR Code) do valor líquido. O Pix é estático, pela chave da empresa: não há conciliação automática, e a nota é marcada como paga à mão. Chave que não é o CNPJ da empresa exige `declaredByOwner: true`.
+Cadastre a chave Pix da empresa uma vez: toda nota autorizada passa a levar um Pix estático (BR Code) do valor que o tomador paga pela NFS-e autorizada. Quando esse valor está em dúvida, a nota vai sem Pix e `pix.unavailable` diz por quê (`code`, `message`). O Pix é estático, pela chave da empresa: não há conciliação automática, e a nota é marcada como paga à mão. Chave que não é o CNPJ da empresa exige `declaredByOwner: true`.
 
 ```ts
 const { data: key } = await arquivix.companies.setPixKey(empresaId, { type: "cnpj", key: "12345678000195" });
 const { data: pix } = await arquivix.invoices.pix(notaId); // pix.copiaECola, pix.amount
-await arquivix.invoices.markPaid(notaId); // paidAt; unmarkPaid undoes it
+await arquivix.invoices.markPaid(notaId); // paidAt; unmarkPaid desfaz
+
+// Vencimento e lembrete de uma nota (mande os dois; null limpa, reminder null segue a empresa)
+await arquivix.invoices.setPaymentTerms(notaId, { dueDate: "2026-12-20", reminder: true });
+// Notas a receber: payment "receivable", "viewed" (link aberto) ou "paid"
+const { data: aReceber } = await arquivix.invoices.list({ payment: "receivable" });
+// overview: counts.receivable
 ```
 
-No CLI: `arquivix companies pix-key get|set|remove <id>` (`set --type cnpj --key 12345678000195`), `arquivix invoices pix <id>` e `arquivix invoices mark-paid|unmark-paid <id>`.
+No CLI: `arquivix companies pix-key get|set|remove <id>` (`set --type cnpj --key 12345678000195`), `arquivix invoices pix <id>`, `arquivix invoices mark-paid|unmark-paid <id>`, `arquivix invoices payment-terms <id> --due-date 2026-12-20|none --reminder on|off|company` e `arquivix invoices list --payment receivable`.
 
 ## Preferências de e-mail
 
