@@ -197,3 +197,58 @@ describe("cli email-preferences", () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });
+
+describe("cli invoices payment terms and to receive", () => {
+	it("payment-terms sends the due date and the reminder mode", async () => {
+		const fetchMock = stubFetch({
+			data: { id: invoiceId, paymentDueDate: "2026-12-20", paymentReminder: null },
+		});
+		await run(
+			"invoices",
+			"payment-terms",
+			invoiceId,
+			"--due-date",
+			"2026-12-20",
+			"--reminder",
+			"company",
+		);
+		expect(call(fetchMock)).toMatchObject({
+			path: `/v1/invoices/${invoiceId}/payment-terms`,
+			method: "PUT",
+			body: { dueDate: "2026-12-20", reminder: null },
+		});
+		expect(stdout.join("")).toBe(`Invoice ${invoiceId}: due date 2026-12-20, reminder company.\n`);
+	});
+
+	it("payment-terms with none clears the due date and rejects an unknown mode", async () => {
+		const fetchMock = stubFetch({
+			data: { id: invoiceId, paymentDueDate: null, paymentReminder: false },
+		});
+		await run("invoices", "payment-terms", invoiceId, "--due-date", "none", "--reminder", "off");
+		expect(call(fetchMock).body).toEqual({ dueDate: null, reminder: false });
+		await expect(
+			run("invoices", "payment-terms", invoiceId, "--due-date", "none", "--reminder", "talvez"),
+		).rejects.toThrow("exit:");
+	});
+
+	it("list --payment receivable filters the notes to receive", async () => {
+		const fetchMock = stubFetch({ data: [], pagination: { nextCursor: null } });
+		await run("invoices", "list", "--payment", "receivable", "--json");
+		const [url] = fetchMock.mock.calls[0] as unknown as [string];
+		expect(new URL(url).searchParams.get("payment")).toBe("receivable");
+		await expect(run("invoices", "list", "--payment", "vencida")).rejects.toThrow("exit:");
+	});
+
+	it("pix tells why a note goes without a Pix", async () => {
+		stubFetch({
+			data: {
+				invoiceId,
+				copiaECola: null,
+				amount: null,
+				unavailable: { code: "ISS_WITHHELD_WITHOUT_AMOUNT", message: "Sem o ISS retido." },
+			},
+		});
+		await run("invoices", "pix", invoiceId);
+		expect(stdout.join("")).toBe("No Pix for this invoice: Sem o ISS retido.\n");
+	});
+});

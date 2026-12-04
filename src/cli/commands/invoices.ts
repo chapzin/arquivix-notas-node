@@ -3,9 +3,11 @@ import { resolve } from "node:path";
 import type { Command } from "commander";
 import {
 	INVOICE_CANCELLATION_REASONS,
+	INVOICE_PAYMENT_FILTERS,
 	type Invoice,
 	type InvoiceCancellationReason,
 	type InvoiceListParams,
+	type InvoicePaymentFilter,
 	type InvoiceStatus,
 } from "../../types/invoice";
 import { buildClient } from "../config";
@@ -25,6 +27,8 @@ function toRow(invoice: Invoice): Record<string, unknown> {
 	};
 }
 
+const REMINDER_MODES: Record<string, boolean | null> = { on: true, off: false, company: null };
+
 export function registerInvoices(program: Command): void {
 	const invoices = program.command("invoices").description("Issue and inspect NFS-e invoices");
 
@@ -35,10 +39,16 @@ export function registerInvoices(program: Command): void {
 		.option("--to <date>", "Competence end date (ISO)")
 		.option("--external-id <id>", "Filter by externalId")
 		.option("--customer-tax-id <id>", "Filter by customer CPF/CNPJ (digits)")
+		.option("--payment <state>", "NFS-e to receive: receivable, viewed or paid")
 		.option("--limit <n>", "Page size (1-1000)")
 		.option("--cursor <cursor>", "Cursor from a previous page")
 		.action(async function (this: Command) {
 			const opts = this.opts() as CliOptions;
+			if (
+				opts.payment !== undefined &&
+				!(INVOICE_PAYMENT_FILTERS as readonly string[]).includes(String(opts.payment))
+			)
+				failFatal("--payment must be receivable, viewed or paid");
 			const client = buildClient(opts);
 			const params: InvoiceListParams = {
 				companyId: opts.companyId,
@@ -47,6 +57,7 @@ export function registerInvoices(program: Command): void {
 				to: opts.to,
 				externalId: opts.externalId,
 				customerTaxId: opts.customerTaxId,
+				payment: opts.payment as InvoicePaymentFilter | undefined,
 				limit: opts.limit ? Number(opts.limit) : undefined,
 				cursor: opts.cursor,
 			};
@@ -225,7 +236,7 @@ export function registerInvoices(program: Command): void {
 	commonOptions(
 		invoices
 			.command("pix")
-			.description("Static Pix (copia e cola) of the net amount of an authorized invoice"),
+			.description("Static Pix (copia e cola) of what the customer pays on an authorized invoice"),
 	)
 		.argument("<id>")
 		.action(async function (this: Command, id: string) {
@@ -235,6 +246,10 @@ export function registerInvoices(program: Command): void {
 			if (result.error) fail(result.error, Boolean(opts.json));
 			if (opts.json) return printJson(result.data);
 			const pix = result.data;
+			if (pix.unavailable) {
+				process.stdout.write(`No Pix for this invoice: ${pix.unavailable.message}\n`);
+				return;
+			}
 			if (!pix.copiaECola) {
 				process.stdout.write("Nothing to pay on this invoice.\n");
 				return;
@@ -263,6 +278,30 @@ export function registerInvoices(program: Command): void {
 				);
 			});
 	}
+
+	commonOptions(
+		invoices
+			.command("payment-terms")
+			.description("Set the due date and the payment reminder of an authorized NFS-e"),
+	)
+		.argument("<id>")
+		.requiredOption("--due-date <date>", "YYYY-MM-DD, or none to clear it")
+		.requiredOption("--reminder <mode>", "on, off or company (follow the company setting)")
+		.action(async function (this: Command, id: string) {
+			const opts = this.opts() as CliOptions;
+			const reminder = REMINDER_MODES[String(opts.reminder)];
+			if (reminder === undefined) failFatal("--reminder must be on, off or company");
+			const dueDate = opts.dueDate === "none" ? null : String(opts.dueDate);
+			const client = buildClient(opts);
+			const result = await client.invoices.setPaymentTerms(id, { dueDate, reminder });
+			if (result.error) fail(result.error, Boolean(opts.json));
+			if (opts.json) return printJson(result.data);
+			const due = result.data.paymentDueDate ?? "none";
+			const mode = result.data.paymentReminder ?? null;
+			process.stdout.write(
+				`Invoice ${id}: due date ${due}, reminder ${mode === null ? "company" : mode ? "on" : "off"}.\n`,
+			);
+		});
 
 	commonOptions(invoices.command("overview").description("Counts and daily activity"))
 		.option("--period <period>", "7d or 30d", "7d")

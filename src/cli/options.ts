@@ -24,6 +24,9 @@ export interface CliOptions {
 	reason?: string;
 	description?: string;
 	customerTaxId?: string;
+	payment?: string;
+	dueDate?: string;
+	reminder?: string;
 	search?: string;
 	month?: string;
 	include?: string;
