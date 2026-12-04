@@ -115,6 +115,11 @@ export function registerCompanies(program: Command): void {
 			);
 			for (const line of [s.excesso_efeito, s.aviso_ano_anterior])
 				if (line) process.stdout.write(`${line}\n`);
+			const das = s.proximo_das;
+			if (das)
+				process.stdout.write(
+					`próximo DAS: ${das.vencimento} · competência ${das.competencia}${das.adiado_por ? ` · adiado por ${das.adiado_por}` : ""}\n`,
+				);
 		});
 
 	const pixKey = companies

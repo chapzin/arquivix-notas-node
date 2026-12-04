@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- `RevenueSummary.proximo_das`: the next DAS-MEI of a MEI (`vencimento` YYYY-MM-DD, `competencia` YYYY-MM, `adiado_por` `sábado` | `domingo` | `feriado nacional` | null). Always present; null outside the MEI.
+- CLI: `companies revenue-summary` prints the next DAS-MEI (due date, competência and why it moved from the 20th).
+
 ### Changed
 
 - `spec/openapi.json` follows the API contract again (`info.version` 0.6.0): `MunicipalityAgreement.status` may be `no_national_issuer` (the municipality is not set up for the national issuers, E0039), and the descriptions of `InvoiceCalculation.pendencias` and `MunicipalityAgreement.status` were updated. The SDK passes any status it does not know through unchanged.

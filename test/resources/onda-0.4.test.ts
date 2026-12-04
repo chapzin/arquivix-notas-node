@@ -36,6 +36,7 @@ const summary: RevenueSummary = {
 	excesso: null,
 	excesso_efeito: null,
 	aviso_ano_anterior: null,
+	proximo_das: { vencimento: "2026-12-21", competencia: "2026-11", adiado_por: "domingo" },
 	top_clientes: [{ nome: "Cliente A", total: 32400 }],
 	top_servicos: [{ codigo: "010101", descricao: "Análise de sistemas", total: 64800 }],
 };
@@ -100,6 +101,26 @@ describe("companies.revenueSummary: excess of the MEI", () => {
 		expect(data?.excesso).toBeNull();
 		expect(data?.excesso_efeito).toBeNull();
 		expect(data?.aviso_ano_anterior).toBeNull();
+	});
+});
+
+describe("companies.revenueSummary: next DAS-MEI", () => {
+	it("returns proximo_das of a MEI", async () => {
+		const { arquivix } = setup({ data: summary });
+		const { data } = await arquivix.companies.revenueSummary(COMPANY);
+		expect(data?.proximo_das).toEqual({
+			vencimento: "2026-12-21",
+			competencia: "2026-11",
+			adiado_por: "domingo",
+		});
+	});
+
+	it("returns proximo_das as null outside the MEI", async () => {
+		const { arquivix } = setup({
+			data: { ...summary, regime: "Lucro Presumido", proximo_das: null } satisfies RevenueSummary,
+		});
+		const { data } = await arquivix.companies.revenueSummary(COMPANY);
+		expect(data?.proximo_das).toBeNull();
 	});
 });
 

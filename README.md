@@ -200,6 +200,7 @@ const { data: summary } = await arquivix.companies.revenueSummary(company.id, { 
 // summary.faturado_ano, summary.limite_vigente, summary.percentual_usado,
 // summary.faixa ("ok" | "atencao" | "passou" | null), summary.por_mes (12 months)
 // summary.excesso ("ate_20" | "acima_20" | null), summary.excesso_efeito, summary.aviso_ano_anterior (MEI above the limit; all three null outside the MEI)
+// summary.proximo_das: { vencimento: "2026-12-21", competencia: "2026-11", adiado_por: "domingo" } (next DAS-MEI; null outside the MEI)
 ```
 
 Authorized NFS-e of the year by competence date. Without `year`, the current year. NFS-e the company issued outside Arquivix Notas, imported from the national portal, count too: `origem` (`todas` by default, `arquivix`, `externa`) filters `faturado_ano`, `por_mes` and the tops, `faturado_por_origem` always brings both totals, and the limit fields always add both origins.

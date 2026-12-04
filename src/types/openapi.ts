@@ -2470,6 +2470,15 @@ export interface RevenueSummary {
 	por_mes: Array<number>;
 	/** Current year: average of the closed months times the active months of the year (null in the first month). Past years: faturado_ano. */
 	projecao_ano: number | null;
+	/** MEI only: the next DAS-MEI. Null when the company is not MEI. */
+	proximo_das: {
+		/** Why the due date left the 20th; null when it did not. */
+		adiado_por: "sábado" | "domingo" | "feriado nacional" | null;
+		/** The month this DAS pays, YYYY-MM. */
+		competencia: string;
+		/** Due date of the next DAS-MEI seen from today (Brasília), YYYY-MM-DD: day 20, or the next business day when the 20th falls on a Saturday, Sunday or national holiday. */
+		vencimento: string;
+	} | null;
 	regime: "MEI" | "Simples Nacional" | "Lucro Presumido" | "Lucro Real" | null;
 	top_clientes: Array<{
 		nome: string;

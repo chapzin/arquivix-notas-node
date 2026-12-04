@@ -298,6 +298,7 @@ describe("cli companies revenue-summary", () => {
 					excesso: null,
 					excesso_efeito: null,
 					aviso_ano_anterior: "Em 2025 o faturamento passou do limite do MEI.",
+					proximo_das: { vencimento: "2026-12-21", competencia: "2026-11", adiado_por: "domingo" },
 					top_clientes: [],
 					top_servicos: [],
 				},
@@ -313,6 +314,7 @@ describe("cli companies revenue-summary", () => {
 		expect(out).toContain("limite: 81000.00");
 		expect(out).toContain("faixa: atencao");
 		expect(out).toContain("Em 2025 o faturamento passou do limite do MEI.");
+		expect(out).toContain("próximo DAS: 2026-12-21 · competência 2026-11 · adiado por domingo");
 		expect(out).not.toContain("null");
 	});
 });
