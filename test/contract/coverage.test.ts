@@ -196,6 +196,10 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 		call: (c) => c.integrations.connections.updateCredentials(P, { k: "v" }),
 		params: { id: P },
 	},
+	integrationConnections_update: {
+		call: (c) => c.integrations.connections.update(P, { issueOnPayment: false }),
+		params: { id: P },
+	},
 	integrationConnections_validate: {
 		call: (c) => c.integrations.connections.validate(P),
 		params: { id: P },
@@ -203,6 +207,13 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 	integrationOperations_completeCustomer: {
 		call: (c) => c.integrations.operations.completeCustomer(P, { taxId: "12345678909" }),
 		params: { id: P },
+	},
+	integrationOperations_matchPayment: {
+		call: (c) => c.integrations.operations.matchPayment(P, { invoiceId: P }),
+		params: { id: P },
+	},
+	integrationPayments_listUnmatched: {
+		call: (c) => c.integrations.payments.listUnmatched({ environment: "test", limit: 10 }),
 	},
 	integrationOperations_retry: {
 		call: (c) => c.integrations.operations.retry(P),
@@ -443,9 +454,9 @@ const IMPLEMENTATIONS: Record<string, { call: Call; params?: Record<string, stri
 };
 
 describe("contract coverage", () => {
-	it("targets the contract 0.7.0 with 147 operations", () => {
-		expect(spec.info.version).toBe("0.7.0");
-		expect(operations).toHaveLength(147);
+	it("targets the contract 0.8.0 with 150 operations", () => {
+		expect(spec.info.version).toBe("0.8.0");
+		expect(operations).toHaveLength(150);
 	});
 
 	it("maps every operationId of the contract, and nothing else", () => {

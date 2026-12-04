@@ -11,7 +11,7 @@
 
 Status: NFS-e is in production. NF-e, NFC-e and CT-e work in homologação (test) only for now; production comes soon. Regimes: MEI and Simples Nacional. Pix: each note carries a static Pix with the company key; there is no automatic reconciliation and a note is marked paid by hand. Em português: [README.pt-BR.md](README.pt-BR.md).
 
-Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.7.0, 147 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
+Full API reference: <https://notas.arquivix.com/en/docs>. The machine-readable contract (OpenAPI 3.0, version 0.8.0, 150 operations) is at <https://notas.arquivix.com/openapi.json>; a copy lives in [`spec/openapi.json`](spec/openapi.json).
 
 ## Install
 
@@ -285,9 +285,9 @@ const { data: overview } = await arquivix.invoices.overview({ period: "30d", sou
 
 CLI: `arquivix external-invoices list --company <id> --direction issued --year 2026` and `arquivix external-invoices get <id>`.
 
-### Payment platforms (sale paid, invoice issued)
+### Payment platforms (sale paid, invoice issued or marked paid)
 
-Connect a company to the platform where it sells (Mercado Pago, Asaas, Eduzz, Hotmart, Kiwify, Stripe and others: `listProviders` has the current list and the credentials each one asks for). When a sale is paid the invoice is issued by itself; a refund can cancel it.
+Connect a company to the platform where it sells (Mercado Pago, Asaas, Eduzz, Hotmart, Kiwify, Stripe and others: `listProviders` has the current list and the credentials each one asks for). Each connection chooses what a paid sale does with `issueOnPayment`: `false` (the default for a new connection) marks as paid the authorized NFS-e already issued, found by the reference the platform sends or by the customer CPF/CNPJ and amount, and never issues; `true` issues an invoice per paid sale. Issuing on payment works in Test only for now; in Production it is coming soon (`409 ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED`). A refund or dispute undoes the mark. `credentialHints` shows the last 4 characters of each secret you gave; a secret is never returned whole.
 
 ```ts
 const { data: plataformas } = await arquivix.integrations.listProviders();
@@ -301,9 +301,16 @@ const { data: conexao } = await arquivix.integrations.connections.create({
 // Fields marked afterUrl (the signature Mercado Pago shows after you save the URL) go in later:
 await arquivix.integrations.connections.updateCredentials(conexao!.id, { webhookSigningSecret: process.env.MP_SIGNING_SECRET! });
 await arquivix.integrations.connections.activate(conexao!.id);
+
+// What a payment does (false: mark the invoice already issued as paid)
+await arquivix.integrations.connections.update(conexao!.id, { issueOnPayment: false });
+// Payments that marked no invoice: paymentMatch "ambiguous" (see candidates) or "unmatched"
+const { data: unmatched } = await arquivix.integrations.payments.listUnmatched({ environment: "test" });
+// Say which invoice it is for: paymentMatch becomes "matched", paidInvoiceId is set
+await arquivix.integrations.operations.matchPayment(unmatched![0].id, { invoiceId: unmatched![0].candidates[0].invoiceId });
 ```
 
-CLI: `arquivix integrations providers`, `arquivix integrations list`, `arquivix integrations connect --company <id> --provider mercadopago --credentials credenciais.json` (a JSON object; `-` reads stdin, so the keys stay out of the shell history) and `arquivix integrations disconnect <id> --yes` (for good: a new connection is needed afterwards).
+CLI: `arquivix integrations providers`, `arquivix integrations list`, `arquivix integrations connect --company <id> --provider mercadopago --credentials credenciais.json` (a JSON object; `-` reads stdin, so the keys stay out of the shell history) (`--issue-on-payment on|off`), `arquivix integrations on-payment <id> --issue on|off`, `arquivix integrations unmatched`, `arquivix integrations match <operationId> --invoice <id>` and `arquivix integrations disconnect <id> --yes` (for good: a new connection is needed afterwards).
 
 ### Push notices (signed-in person)
 
@@ -390,7 +397,7 @@ Em português: conecte o Claude Code ou o Cursor com o comando acima e peça a n
 
 ## Resources
 
-Every one of the 147 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
+Every one of the 150 operations of the contract has a method (`test/contract/coverage.test.ts` checks it).
 
 | Resource | Methods |
 | --- | --- |
@@ -408,7 +415,7 @@ Every one of the 147 operations of the contract has a method (`test/contract/cov
 | `arquivix.cnpj` | `lookup` |
 | `arquivix.schedules` | `list`, `iterate`, `get`, `update`, `pause`, `resume`, `cancel`, `listRuns`, `iterateRuns` |
 | `arquivix.imports` | `start`, `list`, `get`, `emit`, `listRows`, `iterateRows`, `updateRow`, `discard`, `downloadTemplate`, `downloadErrors` |
-| `arquivix.integrations` | `listProviders`, `connections.*` (`create`, `list`, `get`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations`), `operations.*` (`listPending`, `get`, `resolve`, `ignore`, `completeCustomer`, `retry`) |
+| `arquivix.integrations` | `listProviders`, `connections.*` (`create`, `list`, `get`, `update`, `validate`, `updateCredentials`, `activate`, `pause`, `disconnect`, `listRules`, `replaceRules`, `listEvents`, `listOperations`), `operations.*` (`listPending`, `get`, `resolve`, `ignore`, `completeCustomer`, `retry`, `matchPayment`), `payments.*` (`listUnmatched`) |
 | `arquivix.webhooks` | `list`, `iterate`, `create`, `remove`, `test`, `deliveries.list`, `deliveries.iterate`, `deliveries.stats`, `deliveries.retry` |
 | `arquivix.credits` | `balance`, `plans`, `history`, `iterateHistory`, `previewPurchase` |
 | `arquivix.billing` | `plan`, `usage` |
@@ -446,6 +453,8 @@ arquivix email-preferences set --das-mei-reminder off
 arquivix companies payment-reminder set <id> --enabled on --days 3
 arquivix external-invoices list --direction received
 arquivix integrations connect --company <id> --provider asaas --credentials credenciais.json
+arquivix integrations unmatched
+arquivix integrations match <operationId> --invoice <id>
 arquivix webhooks deliveries stats --hours 24
 arquivix credits balance
 arquivix credits preview --units 10

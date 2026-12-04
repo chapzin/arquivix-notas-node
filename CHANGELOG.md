@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.0 (2026-12-04)
+
+Follows the public API contract of `spec/openapi.json` (150 operations; `info.version` 0.8.0).
+
+### Added
+
+- `integrations.connections.update(id, { issueOnPayment })` (`PATCH /integrations/connections/{id}`): what a paid sale does. `false` (the default for a new connection) marks as paid the authorized NFS-e already issued and never issues; `true` issues an invoice per paid sale. Turning it on in live answers `409 ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED` (Test only for now, Production coming soon). Type `IntegrationConnectionUpdateParams`; `connections.create` takes `issueOnPayment` too.
+- `IntegrationConnection.issueOnPayment` and `IntegrationConnection.credentialHints` (last 4 characters of each secret you gave, null when shorter than 12; a secret is never returned whole).
+- `IntegrationOperation.paymentMatch` and `IntegrationOperationDetail.paymentMatch` (`matched`, `already_paid`, `ambiguous`, `unmatched`, `undone` or null; type `IntegrationPaymentMatch`, an open string) and `paidInvoiceId`.
+- `integrations.payments.listUnmatched({ environment, limit })` (`GET /integrations/payments/unmatched`): payments that marked no invoice, with `candidates` (types `IntegrationUnmatchedPayment`, `IntegrationPaymentCandidate`).
+- `integrations.operations.matchPayment(id, { invoiceId })` (`POST /integrations/operations/{id}/match`): say which invoice a payment is for. Errors `409 ERROR_PAYMENT_NOT_PENDING`, `ERROR_PAYMENT_INVOICE_INVALID`, `ERROR_PAYMENT_INVOICE_ALREADY_PAID`; `resolve` and `completeCustomer` of a payment answer `409 ERROR_OPERATION_IS_PAYMENT`. Type `IntegrationMatchPaymentParams`.
+- CLI: `integrations on-payment <id> --issue on|off`, `integrations unmatched`, `integrations match <operationId> --invoice <id>`, `integrations connect --issue-on-payment on|off`; `integrations list` shows what a payment does.
+
+### Changed
+
+- `spec/openapi.json` follows the API contract 0.8.0.
+
 ## 0.7.0 (2026-12-04)
 
 Follows the public API contract of `spec/openapi.json` (147 operations; `info.version` 0.7.0).

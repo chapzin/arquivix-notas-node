@@ -176,4 +176,80 @@ describe("cli integrations", () => {
 		});
 		expect(stdout.join("")).toBe(`Connection ${connection.id} disconnected.\n`);
 	});
+
+	it("on-payment off sends issueOnPayment false", async () => {
+		const fetchMock = stubFetch({ data: { ...connection, issueOnPayment: false } });
+		await run("integrations", "on-payment", connection.id, "--issue", "off");
+		expect(call(fetchMock)).toMatchObject({
+			path: `/v1/integrations/connections/${connection.id}`,
+			method: "PATCH",
+			body: { issueOnPayment: false },
+		});
+		expect(stdout.join("")).toContain("marks the invoice already issued as paid");
+	});
+
+	it("on-payment refuses a value that is not on or off", async () => {
+		const fetchMock = stubFetch({ data: connection });
+		await expect(
+			run("integrations", "on-payment", connection.id, "--issue", "yes"),
+		).rejects.toThrow("exit:1");
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("connect passes --issue-on-payment", async () => {
+		const fetchMock = stubFetch({ data: { ...connection, issueOnPayment: false } });
+		await run(
+			"integrations",
+			"connect",
+			"--company",
+			companyId,
+			"--provider",
+			"asaas",
+			"--issue-on-payment",
+			"off",
+			"--credentials",
+			credentialsFile({ access_token: "fake" }),
+		);
+		expect(call(fetchMock).body).toMatchObject({ issueOnPayment: false });
+	});
+
+	it("unmatched lists the payments with their candidates", async () => {
+		const fetchMock = stubFetch({
+			data: [
+				{
+					id: "op-1",
+					provider: "asaas",
+					paymentMatch: "ambiguous",
+					candidates: [
+						{
+							invoiceId: "inv-a",
+							nfseNumber: "7",
+							amountCents: 1000,
+							issuedAt: "2026-12-01T00:00:00.000Z",
+							paidAt: null,
+						},
+					],
+				},
+			],
+		});
+		await run("integrations", "unmatched", "--environment", "test", "--limit", "5");
+		expect(call(fetchMock)).toMatchObject({
+			path: "/v1/integrations/payments/unmatched",
+			query: { environment: "test", limit: "5" },
+		});
+		expect(stdout.join("")).toContain("inv-a (NFS-e 7)");
+	});
+
+	it("match marks the chosen invoice as paid", async () => {
+		const fetchMock = stubFetch({
+			data: { id: "op-1", paymentMatch: "matched", paidInvoiceId: "inv-a" },
+		});
+		await run("integrations", "match", "op-1", "--invoice", "inv-a");
+		expect(call(fetchMock)).toMatchObject({
+			path: "/v1/integrations/operations/op-1/match",
+			method: "POST",
+			body: { invoiceId: "inv-a" },
+		});
+		expect(stdout.join("")).toBe("Invoice inv-a marked as paid by payment op-1.\n");
+	});
 });

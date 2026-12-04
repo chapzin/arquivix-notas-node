@@ -4,7 +4,7 @@
 
 Situação: a NFS-e está em produção. NF-e, NFC-e e CT-e funcionam por enquanto só em homologação (teste); a produção vem em breve. Regimes: MEI e Simples Nacional. Pix: estático pela chave da empresa, sem conciliação automática; a nota é marcada como paga à mão.
 
-Contrato: OpenAPI 0.7.0, 147 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método (`test/contract/coverage.test.ts` confere). A lista completa de recursos e métodos está no [README.md](README.md#resources).
+Contrato: OpenAPI 0.8.0, 150 operações, cópia em [`spec/openapi.json`](spec/openapi.json). Toda operação tem método (`test/contract/coverage.test.ts` confere). A lista completa de recursos e métodos está no [README.md](README.md#resources).
 
 ## Instalação
 
@@ -118,9 +118,9 @@ const { data: visao } = await arquivix.invoices.overview({ period: "30d", source
 
 No CLI: `arquivix external-invoices list --company <id> --direction issued --year 2026` e `arquivix external-invoices get <id>`.
 
-## Plataformas de venda (venda paga, nota emitida)
+## Plataformas de venda (venda paga, nota emitida ou marcada como paga)
 
-Conecte a empresa à plataforma onde ela vende (Mercado Pago, Asaas, Eduzz, Hotmart, Kiwify, Stripe e outras: `listProviders` traz a lista atual e as credenciais que cada uma pede). Quando a venda é paga, a nota sai sozinha; o reembolso pode cancelá-la.
+Conecte a empresa à plataforma onde ela vende (Mercado Pago, Asaas, Eduzz, Hotmart, Kiwify, Stripe e outras: `listProviders` traz a lista atual e as credenciais que cada uma pede). Cada conexão escolhe o que o pagamento faz com `issueOnPayment`: `false` (padrão de conexão nova) marca como paga a NFS-e autorizada que já existe, achada pela referência que a plataforma manda ou pelo CPF/CNPJ do cliente e o valor, e nunca emite; `true` emite uma nota por venda paga. Emitir pelo pagamento funciona por enquanto só em Teste; em Produção vem em breve (`409 ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED`). Reembolso ou contestação desfaz a marcação. `credentialHints` mostra os 4 últimos caracteres de cada segredo informado; o segredo nunca volta inteiro.
 
 ```ts
 const { data: plataformas } = await arquivix.integrations.listProviders();
@@ -134,9 +134,16 @@ const { data: conexao } = await arquivix.integrations.connections.create({
 // Campos afterUrl (a assinatura que o Mercado Pago mostra depois de salvar a URL) entram depois:
 await arquivix.integrations.connections.updateCredentials(conexao!.id, { webhookSigningSecret: process.env.MP_SIGNING_SECRET! });
 await arquivix.integrations.connections.activate(conexao!.id);
+
+// O que o pagamento faz (false: marca como paga a nota que já existe)
+await arquivix.integrations.connections.update(conexao!.id, { issueOnPayment: false });
+// Pagamentos que não marcaram nota: paymentMatch "ambiguous" (veja candidates) ou "unmatched"
+const { data: semNota } = await arquivix.integrations.payments.listUnmatched({ environment: "test" });
+// Diga de qual nota é: paymentMatch vira "matched" e paidInvoiceId é preenchido
+await arquivix.integrations.operations.matchPayment(semNota![0].id, { invoiceId: semNota![0].candidates[0].invoiceId });
 ```
 
-No CLI: `arquivix integrations providers`, `arquivix integrations list`, `arquivix integrations connect --company <id> --provider mercadopago --credentials credenciais.json` (um objeto JSON; `-` lê da entrada padrão, assim as chaves não ficam no histórico do shell) e `arquivix integrations disconnect <id> --yes` (definitivo: depois é preciso criar outra conexão).
+No CLI: `arquivix integrations providers`, `arquivix integrations list`, `arquivix integrations connect --company <id> --provider mercadopago --credentials credenciais.json` (um objeto JSON; `-` lê da entrada padrão, assim as chaves não ficam no histórico do shell) (`--issue-on-payment on|off`), `arquivix integrations on-payment <id> --issue on|off`, `arquivix integrations unmatched`, `arquivix integrations match <operationId> --invoice <id>` e `arquivix integrations disconnect <id> --yes` (definitivo: depois é preciso criar outra conexão).
 
 ## Avisos no celular (pessoa logada)
 

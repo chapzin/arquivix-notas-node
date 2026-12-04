@@ -411,6 +411,7 @@ export interface CreateConnection {
 		[key: string]: string;
 	};
 	environment?: "test" | "live";
+	issueOnPayment?: boolean;
 	provider: string;
 }
 
@@ -1104,9 +1105,15 @@ export interface IntegrationConnection {
 	activeFrom: string | null;
 	companyId: string;
 	createdAt: string;
+	/** The last 4 characters of each secret you gave, by field; null when the secret is shorter than 12 characters. A secret is never returned whole. */
+	credentialHints: {
+		[key: string]: string | null;
+	};
 	environment: "test" | "live";
 	externalAccountId: string | null;
 	id: string;
+	/** true: each paid sale issues an invoice. false: a payment only marks as paid the invoice already issued. */
+	issueOnPayment: boolean;
 	provider: string;
 	state: "draft" | "active" | "paused" | "reauth_required" | "disconnected";
 	/** Paste it into the payment platform. */
@@ -1166,6 +1173,10 @@ export interface IntegrationOperation {
 	invoiceId: string | null;
 	operationKey: string;
 	paidAt: string | null;
+	/** The invoice this payment marked as paid. */
+	paidInvoiceId: string | null;
+	/** For a payment that marks an invoice as paid (connection `issueOnPayment` false): `matched` marked `paidInvoiceId`; `already_paid` that invoice was already paid; `ambiguous` more than one invoice could be it; `unmatched` none was found; `undone` refunded or disputed after marking, the invoice is no longer paid. Null for a sale that issues. */
+	paymentMatch: "matched" | "already_paid" | "ambiguous" | "unmatched" | "undone" | null;
 	provider: string;
 	updatedAt: string;
 }
@@ -1188,6 +1199,10 @@ export interface IntegrationOperationDetail {
 	lastError: string | null;
 	operationKey: string;
 	paidAt: string | null;
+	/** The invoice this payment marked as paid. */
+	paidInvoiceId: string | null;
+	/** For a payment that marks an invoice as paid (connection `issueOnPayment` false): `matched` marked `paidInvoiceId`; `already_paid` that invoice was already paid; `ambiguous` more than one invoice could be it; `unmatched` none was found; `undone` refunded or disputed after marking, the invoice is no longer paid. Null for a sale that issues. */
+	paymentMatch: "matched" | "already_paid" | "ambiguous" | "unmatched" | "undone" | null;
 	provider: string;
 	/** Whether the invoice would be e-mailed to the customer. */
 	sendEmail: boolean;
@@ -1207,6 +1222,14 @@ export interface IntegrationOperationRetry {
 	lastError?: string;
 	operationId?: string;
 	state: "processed" | "ignored" | "needs_attention";
+}
+
+export interface IntegrationPaymentCandidate {
+	amountCents: number;
+	invoiceId: string;
+	issuedAt: string;
+	nfseNumber: string | null;
+	paidAt: string | null;
 }
 
 export interface IntegrationProvider {
@@ -1251,6 +1274,11 @@ export interface IntegrationRuleInput {
 	sendEmail: boolean;
 	service: InvoiceService;
 }
+
+export type IntegrationUnmatchedPayment = IntegrationOperation & {
+	/** The invoices the payment could be for; empty when none was found. */
+	candidates: Array<IntegrationPaymentCandidate>;
+};
 
 export interface InutilizeNfe {
 	companyId: string;
@@ -1563,6 +1591,10 @@ export interface InvoiceSummary {
 	/** The state, in the vocabulary of the type (NFS-e or NF-e statuses). */
 	status: string;
 	type: "nfse" | "nfe" | "nfce";
+}
+
+export interface MatchPayment {
+	invoiceId: string;
 }
 
 export interface MunicipalityAgreement {
@@ -2876,6 +2908,10 @@ export interface UpdateCompanyNfeSettings {
 	pCredSN?: number | null;
 	/** State registration (IE) of the company, digits (dots and dashes are accepted). Validated for the state of the company; `ISENTO` is not valid for an issuer. Leave it out to use the IE the SEFAZ has for the CNPJ (when there is exactly one enabled; else 422 `ERROR_STATE_REGISTRATION_REQUIRED`). */
 	stateRegistration?: string;
+}
+
+export interface UpdateConnection {
+	issueOnPayment: boolean;
 }
 
 export interface UpdateCredentials {

@@ -5,8 +5,10 @@ import type {
 	IntegrationConnection,
 	IntegrationConnectionCreateParams,
 	IntegrationConnectionCreated,
+	IntegrationConnectionUpdateParams,
 	IntegrationEvent,
 	IntegrationIgnoreParams,
+	IntegrationMatchPaymentParams,
 	IntegrationOperation,
 	IntegrationOperationDetail,
 	IntegrationOperationResolved,
@@ -15,6 +17,7 @@ import type {
 	IntegrationResolveParams,
 	IntegrationRule,
 	IntegrationRuleInput,
+	IntegrationUnmatchedPayment,
 } from "../types/integration";
 
 const connectionPath = (id: string): string =>
@@ -42,6 +45,21 @@ class ConnectionsResource {
 
 	get(id: string): Promise<Result<IntegrationConnection>> {
 		return this.http.request<IntegrationConnection>({ method: "GET", path: connectionPath(id) });
+	}
+
+	/**
+	 * `issueOnPayment` false: a payment marks as paid the invoice already issued (never issues).
+	 * true: each paid sale issues an invoice; in live it answers 409 `ERROR_INTEGRATION_ISSUE_ON_PAYMENT_LOCKED` (coming soon).
+	 */
+	update(
+		id: string,
+		params: IntegrationConnectionUpdateParams,
+	): Promise<Result<IntegrationConnection>> {
+		return this.http.request<IntegrationConnection>({
+			method: "PATCH",
+			path: connectionPath(id),
+			body: params,
+		});
 	}
 
 	/** Check the credentials and identify the external account. */
@@ -180,7 +198,19 @@ class OperationsResource {
 		});
 	}
 
-	/** Try to issue the invoice of an operation again. */
+	/** Say which invoice an `ambiguous` or `unmatched` payment is for and mark it as paid. */
+	matchPayment(
+		id: string,
+		params: IntegrationMatchPaymentParams,
+	): Promise<Result<IntegrationOperation>> {
+		return this.http.request<IntegrationOperation>({
+			method: "POST",
+			path: `/integrations/operations/${encodeURIComponent(id)}/match`,
+			body: params,
+		});
+	}
+
+	/** Try to issue the invoice of an operation again (a payment looks again for its invoice). */
 	retry(id: string): Promise<Result<IntegrationOperationRetry>> {
 		return this.http.request<IntegrationOperationRetry>({
 			method: "POST",
@@ -189,13 +219,31 @@ class OperationsResource {
 	}
 }
 
+/** Payments that marked no invoice as paid (`/integrations/payments`). */
+class PaymentsResource {
+	constructor(private readonly http: HttpTransport) {}
+
+	/** `paymentMatch` `ambiguous` (see `candidates`) or `unmatched`, newest first. */
+	listUnmatched(
+		params: { environment?: "test" | "live"; limit?: number } = {},
+	): Promise<Result<IntegrationUnmatchedPayment[]>> {
+		return this.http.request<IntegrationUnmatchedPayment[]>({
+			method: "GET",
+			path: "/integrations/payments/unmatched",
+			query: { environment: params.environment, limit: params.limit },
+		});
+	}
+}
+
 export class IntegrationsResource {
 	readonly connections: ConnectionsResource;
 	readonly operations: OperationsResource;
+	readonly payments: PaymentsResource;
 
 	constructor(private readonly http: HttpTransport) {
 		this.connections = new ConnectionsResource(http);
 		this.operations = new OperationsResource(http);
+		this.payments = new PaymentsResource(http);
 	}
 
 	/** The payment platforms Arquivix can connect to. */
