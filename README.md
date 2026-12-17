@@ -356,20 +356,27 @@ The invoice also carries `cancellationReason`, `cancellationDescription`, `cance
 
 ### Verify webhook signatures
 
+Every delivery carries `X-Arquivix-Timestamp` (Unix seconds of that attempt) and `X-Arquivix-Signature-V1: v1=<hex>`, the HMAC-SHA256 of `<timestamp>.<raw body>` with the webhook secret. `verifySignatureV1` checks the HMAC in constant time and rejects a timestamp more than 5 minutes away from your clock (`toleranceSeconds`, default 300), so a captured request cannot be replayed.
+
 ```ts
 import { ArquivixWebhooks } from "arquivix-notas-node";
 
 app.post("/webhooks", express.raw({ type: "application/json" }), (req, res) => {
   // Use the raw bytes: if the body is parsed and re-serialized first, the HMAC will not match.
-  const signature = req.header("X-Arquivix-Signature");
-  if (!ArquivixWebhooks.verifySignature(req.body, signature, process.env.WEBHOOK_SECRET!)) {
-    return res.status(400).send("bad signature");
-  }
+  const valid = ArquivixWebhooks.verifySignatureV1(
+    req.body,
+    req.header("X-Arquivix-Timestamp"),
+    req.header("X-Arquivix-Signature-V1"),
+    process.env.WEBHOOK_SECRET!,
+  );
+  if (!valid) return res.status(400).send("bad signature");
   const event = JSON.parse(req.body.toString());
   // Deduplicate by event.id: the same event can be delivered more than once.
   res.sendStatus(204);
 });
 ```
+
+`ArquivixWebhooks.verifySignature` (header `X-Arquivix-Signature: sha256=<hex>`, HMAC of the body only) is deprecated: it has no timestamp, and the API sends that header only until 2027-06-30. Move to `verifySignatureV1`.
 
 ## AI agents (MCP)
 

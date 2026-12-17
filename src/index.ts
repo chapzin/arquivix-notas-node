@@ -7,7 +7,7 @@ export {
 	type ArquivixErrorDetail,
 	type Result,
 } from "./error";
-export { ArquivixWebhooks } from "./webhooks";
+export { ArquivixWebhooks, type VerifySignatureV1Options } from "./webhooks";
 export type { DownloadedFile, Query, TransportOptions, Unwrap } from "./transport";
 
 export type { Paginated, Pagination } from "./types/common";

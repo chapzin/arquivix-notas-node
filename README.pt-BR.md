@@ -154,6 +154,30 @@ const { data: aparelho } = await arquivix.devices.register({ token: tokenFcm, pl
 await arquivix.notificationPreferences.update({ push: { invoiceViewed: false } });
 ```
 
+## Verificar a assinatura do webhook
+
+Cada entrega traz `X-Arquivix-Timestamp` (segundos Unix daquela tentativa) e `X-Arquivix-Signature-V1: v1=<hex>`, o HMAC-SHA256 de `<timestamp>.<corpo bruto>` com o secret do webhook. `verifySignatureV1` confere o HMAC em tempo constante e recusa um timestamp a mais de 5 minutos do seu relógio (`toleranceSeconds`, padrão 300): assim uma requisição capturada não pode ser repetida.
+
+```ts
+import { ArquivixWebhooks } from "arquivix-notas-node";
+
+app.post("/webhooks", express.raw({ type: "application/json" }), (req, res) => {
+  // Use os bytes crus: JSON lido e serializado de novo não bate com o HMAC.
+  const valida = ArquivixWebhooks.verifySignatureV1(
+    req.body,
+    req.header("X-Arquivix-Timestamp"),
+    req.header("X-Arquivix-Signature-V1"),
+    process.env.WEBHOOK_SECRET!,
+  );
+  if (!valida) return res.status(400).send("assinatura inválida");
+  const evento = JSON.parse(req.body.toString());
+  // Descarte repetidos pelo evento.id: o mesmo evento pode chegar mais de uma vez.
+  res.sendStatus(204);
+});
+```
+
+`ArquivixWebhooks.verifySignature` (cabeçalho `X-Arquivix-Signature: sha256=<hex>`, HMAC só do corpo) está obsoleto: não tem timestamp, e a API só manda esse cabeçalho até 30/06/2027. Passe para o `verifySignatureV1`.
+
 ## Usar com assistentes de IA (MCP)
 
 A mesma API está disponível para assistentes de IA pelo servidor MCP do Arquivix Notas, `https://api-notas.arquivix.com/mcp`. Dê sempre o nome `arquivix` ao servidor. Escolha como o seu assistente conecta:
